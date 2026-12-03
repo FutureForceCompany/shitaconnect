@@ -36,6 +36,7 @@ class MyProfileController extends Controller
                 'phone' => $user->phone,
                 'bio' => $user->bio,
                 'avatar' => $user->avatar,
+                'cover' => $user->cover,
                 'availability' => $user->availability?->value,
             ],
             'availabilities' => Availability::options(),
@@ -60,6 +61,8 @@ class MyProfileController extends Controller
             'bio' => ['nullable', 'string', 'max:3000'],
             'availability' => ['nullable', Rule::enum(Availability::class)],
             'avatar' => ['nullable', 'image', 'max:2048'],
+            'cover' => ['nullable', 'image', 'max:4096'],
+            'remove_cover' => ['nullable', 'boolean'],
         ]);
 
         if ($request->hasFile('avatar')) {
@@ -69,7 +72,16 @@ class MyProfileController extends Controller
             $data['avatar_path'] = $request->file('avatar')->store('avatars', 'public');
         }
 
-        unset($data['avatar']);
+        if ($user->cover_path && ($request->hasFile('cover') || $request->boolean('remove_cover'))) {
+            Storage::disk('public')->delete($user->cover_path);
+            $data['cover_path'] = null;
+        }
+
+        if ($request->hasFile('cover')) {
+            $data['cover_path'] = $request->file('cover')->store('covers', 'public');
+        }
+
+        unset($data['avatar'], $data['cover'], $data['remove_cover']);
         $user->update($data);
 
         return back()->toast('Profil mis à jour.');

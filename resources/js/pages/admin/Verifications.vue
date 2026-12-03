@@ -18,6 +18,7 @@ defineProps<{
         email_verified: boolean;
         phone: string | null;
         license_number: string | null;
+        has_proof: boolean;
         registered_at: string | null;
     })[];
     organizations: (Organization & {
@@ -91,6 +92,20 @@ const rejectOrganization = (slug: string) => {
                             N° d’inscription :
                             <span class="font-mono font-semibold">
                                 {{ member.license_number || 'non fourni' }}
+                            </span>
+                        </p>
+                        <p>
+                            <a
+                                v-if="member.has_proof"
+                                :href="memberRoutes.proof(member.id).url"
+                                target="_blank"
+                                rel="noopener"
+                                class="font-medium text-brand-ink hover:underline"
+                            >
+                                Voir la pièce justificative
+                            </a>
+                            <span v-else class="text-muted-foreground">
+                                Aucune pièce justificative
                             </span>
                         </p>
                         <p class="text-muted-foreground">

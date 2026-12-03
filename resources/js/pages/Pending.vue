@@ -15,6 +15,7 @@ const props = defineProps<{
     rejectionReason: string | null;
     profession: string;
     licenseNumber: string | null;
+    hasProof: boolean;
     form: {
         profession: string;
         specialty: string | null;
@@ -24,14 +25,29 @@ const props = defineProps<{
     professions: Option[];
 }>();
 
-const form = useForm({
+const form = useForm<{
+    profession: string;
+    specialty: string;
+    license_number: string;
+    city: string;
+    proof: File | null;
+}>({
+    proof: null,
     profession: props.form.profession,
     specialty: props.form.specialty ?? '',
     license_number: props.form.license_number ?? '',
     city: props.form.city ?? '',
 });
 
-const submit = () => form.patch(update().url, { preserveScroll: true });
+// Files cannot travel in a real PATCH body: the method is spoofed.
+const submit = () =>
+    form
+        .transform((data) => ({ ...data, _method: 'patch' }))
+        .post(update().url, {
+            preserveScroll: true,
+            forceFormData: true,
+            onSuccess: () => form.reset('proof'),
+        });
 </script>
 
 <template>
@@ -118,6 +134,28 @@ const submit = () => form.patch(update().url, { preserveScroll: true });
                 <Label for="city">Ville</Label>
                 <Input id="city" v-model="form.city" required />
                 <InputError :message="form.errors.city" />
+            </div>
+            <div class="grid gap-2 sm:col-span-2">
+                <Label for="proof">Pièce justificative</Label>
+                <p class="text-xs text-muted-foreground">
+                    {{
+                        hasProof
+                            ? 'Une pièce est déjà jointe à votre demande. En envoyer une nouvelle la remplace.'
+                            : 'Carte professionnelle, attestation de l’Ordre ou diplôme (PDF ou photo, 5 Mo au plus). Vue uniquement par l’équipe Shita, supprimée après vérification.'
+                    }}
+                </p>
+                <input
+                    id="proof"
+                    type="file"
+                    accept="application/pdf,image/jpeg,image/png,image/webp"
+                    class="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5"
+                    @change="
+                        form.proof =
+                            ($event.target as HTMLInputElement).files?.[0] ??
+                            null
+                    "
+                />
+                <InputError :message="form.errors.proof" />
             </div>
             <div class="sm:col-span-2">
                 <Button type="submit" :disabled="form.processing">

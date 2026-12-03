@@ -28,7 +28,7 @@ class SearchController extends Controller
         $organizations = [];
 
         if ($search !== '' || $profession !== null) {
-            $members = User::query()->approved()
+            $members = User::query()->approved()->whereNotIn('id', $request->user()->blockedIds())
                 ->when($profession, fn ($q) => $q->where('profession', $profession->value))
                 ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                     ->whereRaw('lower(name) like ?', [$like])

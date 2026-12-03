@@ -16,6 +16,7 @@ import Panel from '@/components/connect/Panel.vue';
 import PostCard from '@/components/connect/PostCard.vue';
 import { Button } from '@/components/ui/button';
 import { monthYear } from '@/lib/format';
+import blocks from '@/routes/blocks';
 import connections from '@/routes/connections';
 import me from '@/routes/me';
 import messages from '@/routes/messages';
@@ -24,6 +25,7 @@ import type { Education, Experience, Member, Post } from '@/types';
 
 const props = defineProps<{
     member: Member & {
+        cover: string | null;
         bio: string | null;
         member_since: string | null;
         connections_count: number;
@@ -41,6 +43,7 @@ const props = defineProps<{
     educations: Education[];
     posts: Post[];
     isSelf: boolean;
+    canBlock: boolean;
     connection: {
         id: number;
         status: 'pending' | 'accepted';
@@ -72,6 +75,16 @@ const remove = (question: string) => {
 
 const reporting = ref(false);
 
+const block = () => {
+    if (
+        confirm(
+            `Bloquer ${props.member.name} ? Vous ne verrez plus ses publications et ce membre ne pourra plus vous contacter. Votre relation sera retirée.`,
+        )
+    ) {
+        router.post(blocks.store(props.member.id).url);
+    }
+};
+
 const endorse = (id: number) =>
     router.post(skillRoutes.endorse(id).url, {}, { preserveScroll: true });
 
@@ -83,7 +96,15 @@ const message = () => router.post(messages.start(props.member.id).url);
 
     <div class="mx-auto max-w-3xl space-y-4">
         <section class="overflow-hidden rounded-xl border bg-card shadow-xs">
-            <div class="h-24 bg-brand sm:h-32" />
+            <div
+                class="h-24 bg-brand bg-cover bg-center sm:h-40"
+                :style="
+                    member.cover
+                        ? { backgroundImage: `url('${member.cover}')` }
+                        : undefined
+                "
+                data-test="cover"
+            />
             <div class="px-4 pb-5 sm:px-6">
                 <MemberAvatar
                     :name="member.name"
@@ -324,6 +345,16 @@ const message = () => router.post(messages.start(props.member.id).url);
             >
                 Signaler ce profil
             </button>
+            <template v-if="canBlock">
+                <span class="text-xs text-muted-foreground"> · </span>
+                <button
+                    type="button"
+                    class="text-xs text-muted-foreground hover:underline"
+                    @click="block"
+                >
+                    Bloquer ce membre
+                </button>
+            </template>
         </p>
 
         <h2 v-if="posts.length" class="px-1 pt-2 text-base font-semibold">

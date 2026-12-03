@@ -3,6 +3,7 @@ export type User = {
     name: string;
     email: string;
     avatar?: string | null;
+    cover?: string | null;
     headline: string | null;
     status: 'pending' | 'approved' | 'rejected' | 'suspended';
     is_admin: boolean;

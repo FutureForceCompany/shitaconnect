@@ -28,6 +28,7 @@ const props = defineProps<{
         phone: string | null;
         bio: string | null;
         avatar: string | null;
+        cover: string | null;
     };
     professions: Option[];
     availabilities: Option[];
@@ -47,6 +48,8 @@ const form = useForm<{
     phone: string;
     bio: string;
     avatar: File | null;
+    cover: File | null;
+    remove_cover: boolean;
 }>({
     headline: props.profile.headline ?? '',
     availability: props.profile.availability ?? '',
@@ -56,13 +59,15 @@ const form = useForm<{
     phone: props.profile.phone ?? '',
     bio: props.profile.bio ?? '',
     avatar: null,
+    cover: null,
+    remove_cover: false,
 });
 
 const save = () =>
     form.post(me.update().url, {
         preserveScroll: true,
         forceFormData: true,
-        onSuccess: () => form.reset('avatar'),
+        onSuccess: () => form.reset('avatar', 'cover', 'remove_cover'),
     });
 
 const experience = useForm({
@@ -207,6 +212,42 @@ const destroy = (url: string) => {
                         />
                         <InputError :message="form.errors.avatar" />
                     </div>
+                </div>
+
+                <div class="grid gap-2 sm:col-span-2">
+                    <Label for="cover">Photo de couverture</Label>
+                    <div
+                        v-if="profile.cover && !form.remove_cover"
+                        class="h-24 rounded-md border bg-cover bg-center"
+                        :style="{ backgroundImage: `url('${profile.cover}')` }"
+                    />
+                    <div class="flex flex-wrap items-center gap-3">
+                        <input
+                            id="cover"
+                            type="file"
+                            accept="image/*"
+                            class="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5"
+                            @change="
+                                form.cover =
+                                    ($event.target as HTMLInputElement)
+                                        .files?.[0] ?? null
+                            "
+                        />
+                        <label
+                            v-if="profile.cover"
+                            class="flex items-center gap-2 text-sm"
+                        >
+                            <input
+                                v-model="form.remove_cover"
+                                type="checkbox"
+                            />
+                            Retirer la couverture
+                        </label>
+                    </div>
+                    <p class="text-xs text-muted-foreground">
+                        Image large (format bandeau), 4 Mo au plus.
+                    </p>
+                    <InputError :message="form.errors.cover" />
                 </div>
 
                 <div class="grid gap-2 sm:col-span-2">

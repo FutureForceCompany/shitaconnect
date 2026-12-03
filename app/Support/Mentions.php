@@ -28,7 +28,7 @@ class Mentions
         $type = $subject instanceof Post ? 'post' : 'comment';
         $post = $subject instanceof Post ? $subject : $subject->post;
 
-        $mentioned = User::query()->approved()
+        $mentioned = User::query()->approved()->whereNotIn('id', $author->blockedIds())
             ->whereIn('id', array_slice(array_unique(array_map(intval(...), $ids)), 0, 20))
             ->get()
             ->filter(fn (User $user): bool => str_contains($subject->body, '@'.$user->name) && $post->isVisibleTo($user));

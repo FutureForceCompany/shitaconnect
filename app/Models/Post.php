@@ -140,7 +140,8 @@ class Post extends Model
      */
     public function isVisibleTo(User $user): bool
     {
-        return $this->group_id === null || in_array($this->group_id, $user->groupIds(), true);
+        return ! in_array($this->user_id, $user->blockedIds(), true)
+            && ($this->group_id === null || in_array($this->group_id, $user->groupIds(), true));
     }
 
     /**

@@ -21,7 +21,7 @@ class ProfileViewController extends Controller
 
         $views = ProfileView::query()->where('viewed_id', $user->id)
             ->where('viewed_on', '>=', now()->subDays(90)->toDateString())
-            ->whereHas('viewer', fn ($q) => $q->approved())
+            ->whereHas('viewer', fn ($q) => $q->approved())->whereNotIn('viewer_id', $user->blockedIds())
             ->with('viewer')->latest('updated_at')->get()
             ->unique('viewer_id')->take(50);
 

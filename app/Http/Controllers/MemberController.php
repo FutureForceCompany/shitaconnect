@@ -23,6 +23,7 @@ class MemberController extends Controller
         $viewer = $request->user();
 
         abort_unless($user->isApproved() || $viewer->is_admin, 404);
+        abort_if($viewer->hasBlockWith($user), 404);
 
         $connection = $viewer->is($user) ? null : $viewer->connectionWith($user);
 
@@ -40,6 +41,7 @@ class MemberController extends Controller
         return Inertia::render('members/Show', [
             'member' => [
                 ...Present::member($user),
+                'cover' => $user->cover,
                 'bio' => $user->bio,
                 'member_since' => $user->created_at?->toDateString(),
                 'connections_count' => count($user->connectionIds()),
@@ -59,6 +61,7 @@ class MemberController extends Controller
             'educations' => $user->educations->map(fn (Education $e): array => self::education($e))->all(),
             'posts' => $posts->map(fn (Post $post): array => Present::post($post, $viewer))->all(),
             'isSelf' => $viewer->is($user),
+            'canBlock' => ! $viewer->is($user) && ! $user->is_admin,
             'connection' => $connection ? [
                 'id' => $connection->id,
                 'status' => $connection->status,

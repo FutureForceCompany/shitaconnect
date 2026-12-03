@@ -144,6 +144,25 @@ const profession = ref('');
             </p>
 
             <div class="grid gap-2">
+                <Label for="proof">Pièce justificative (facultatif)</Label>
+                <input
+                    id="proof"
+                    type="file"
+                    name="proof"
+                    accept="application/pdf,image/jpeg,image/png,image/webp"
+                    aria-describedby="proof-help"
+                    class="w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5"
+                />
+                <p id="proof-help" class="text-xs text-muted-foreground">
+                    Carte professionnelle, attestation d’inscription à l’Ordre
+                    ou diplôme (PDF ou photo, 5 Mo au plus). Elle accélère la
+                    vérification, n’est vue que par l’équipe Shita et est
+                    supprimée une fois votre compte vérifié.
+                </p>
+                <InputError :message="errors.proof" />
+            </div>
+
+            <div class="grid gap-2">
                 <Label for="password">Mot de passe</Label>
                 <PasswordInput
                     id="password"

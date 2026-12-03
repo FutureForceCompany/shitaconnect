@@ -28,6 +28,7 @@ class MessageController extends Controller
         $user = $request->user();
 
         abort_unless($conversation->hasParticipant($user), 404);
+        abort_if($user->hasBlockWith($conversation->otherParticipant($user)), 404);
 
         $conversation->messages()->where('sender_id', '!=', $user->id)->whereNull('read_at')->update(['read_at' => now()]);
 
@@ -58,6 +59,7 @@ class MessageController extends Controller
         /** @var User $viewer */
         $viewer = $request->user();
 
+        abort_if($viewer->hasBlockWith($user), 404);
         abort_unless($user->isApproved() && $viewer->isConnectedTo($user), 403, 'Vous ne pouvez écrire qu’aux membres de votre réseau.');
 
         return redirect()->route('messages.show', Conversation::betweenUsers($viewer, $user));
@@ -86,10 +88,13 @@ class MessageController extends Controller
      */
     private function conversations(User $user): array
     {
+        $blocked = $user->blockedIds();
+
         return Conversation::query()->forUser($user)->whereNotNull('last_message_at')
             ->with(['userOne', 'userTwo', 'latestMessage'])
             ->withCount(['messages as unread_count' => fn ($q) => $q->whereNull('read_at')->where('sender_id', '!=', $user->id)])
             ->latest('last_message_at')->limit(100)->get()
+            ->reject(fn (Conversation $c): bool => in_array($c->otherParticipant($user)->id, $blocked, true))
             ->map(fn (Conversation $c): array => [
                 'id' => $c->id,
                 'member' => Present::member($c->otherParticipant($user)),

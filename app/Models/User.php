@@ -48,20 +48,26 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property bool $is_admin
  * @property Availability|null $availability
  * @property-read string|null $avatar
+ * @property string|null $cover_path
+ * @property string|null $proof_path
+ * @property-read string|null $cover
  * @property-read Collection<int, Experience> $experiences
  * @property-read Collection<int, Education> $educations
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'profession', 'specialty', 'license_number', 'city', 'phone', 'headline', 'bio', 'avatar_path', 'availability'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Fillable(['name', 'email', 'password', 'profession', 'specialty', 'license_number', 'city', 'phone', 'headline', 'bio', 'avatar_path', 'availability', 'cover_path', 'proof_path'])]
+#[Hidden(['proof_path', 'password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /** @var list<string> */
-    protected $appends = ['avatar'];
+    /** Professional card, diploma or order certificate: PDF or photo, 5 MB at most. */
+    public const PROOF_RULES = ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'];
+
+    protected $appends = ['avatar', 'cover'];
 
     /**
      * Get the attributes that should be cast.
@@ -87,6 +93,31 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function getAvatarAttribute(): ?string
     {
         return $this->avatar_path ? Storage::disk('public')->url($this->avatar_path) : null;
+    }
+
+    public function getCoverAttribute(): ?string
+    {
+        return $this->cover_path ? Storage::disk('public')->url($this->cover_path) : null;
+    }
+
+    /**
+     * Ids of the members hidden from this one: those they blocked and those
+     * who blocked them.
+     *
+     * @return list<int>
+     */
+    public function blockedIds(): array
+    {
+        return array_values(array_unique(array_map(intval(...), DB::table('blocks')
+            ->where('blocker_id', $this->id)->orWhere('blocked_id', $this->id)
+            ->get(['blocker_id', 'blocked_id'])
+            ->flatMap(fn (object $row): array => [$row->blocker_id, $row->blocked_id])
+            ->reject(fn (mixed $id): bool => (int) $id === $this->id)->all())));
+    }
+
+    public function hasBlockWith(User $other): bool
+    {
+        return in_array($other->id, $this->blockedIds(), true);
     }
 
     public function isApproved(): bool

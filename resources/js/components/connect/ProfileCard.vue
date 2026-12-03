@@ -27,7 +27,14 @@ const user = computed(() => usePage().props.auth.user);
 <template>
     <div class="space-y-3">
         <section class="overflow-hidden rounded-xl border bg-card shadow-xs">
-            <div class="h-14 bg-brand" />
+            <div
+                class="h-14 bg-brand bg-cover bg-center"
+                :style="
+                    user.cover
+                        ? { backgroundImage: `url('${user.cover}')` }
+                        : undefined
+                "
+            />
             <div class="-mt-8 px-4 pb-4 text-center">
                 <Link :href="members.show(user.id)">
                     <MemberAvatar

@@ -23,7 +23,7 @@ class SuggestController extends Controller
         $search = Str::lower(trim((string) $request->query('q')));
         $connections = $user->connectionIds();
 
-        $members = User::query()->approved()->whereKeyNot($user->id)
+        $members = User::query()->approved()->whereKeyNot($user->id)->whereNotIn('id', $user->blockedIds())
             ->when($search !== '', fn ($q) => $q->whereRaw('lower(name) like ?', ['%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%']))
             // Without a query, only suggest the member's own connections.
             ->when($search === '', fn ($q) => $q->whereIn('id', $connections))

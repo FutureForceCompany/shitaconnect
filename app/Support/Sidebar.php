@@ -61,7 +61,7 @@ class Sidebar
             ->where(fn ($q) => $q->where('requester_id', $user->id)->orWhere('addressee_id', $user->id))
             ->get(['requester_id', 'addressee_id'])
             ->flatMap(fn (Connection $c): array => [$c->requester_id, $c->addressee_id])
-            ->push($user->id)->unique()->all();
+            ->push($user->id)->merge($user->blockedIds())->unique()->all();
 
         return User::query()->approved()->whereNotIn('id', $knownIds)
             ->orderByRaw('(case when profession = ? then 0 else 1 end), (case when city = ? then 0 else 1 end)', [

@@ -30,13 +30,14 @@ organisme ou offre n’est visible sans compte vérifié.
 
 ## 2. Membre en attente
 
-| Action                       | Résultat                                             |
-| ---------------------------- | ---------------------------------------------------- |
-| Suivre l’état de sa demande  | En cours, refusée (avec le motif) ou compte suspendu |
-| Corriger ses informations    | Profession, spécialité, n° d’inscription, ville      |
-| Renvoyer une demande refusée | La demande repart en file de vérification            |
-| Gérer son compte             | Mot de passe, sécurité, suppression du compte        |
-| Se déconnecter               |                                                      |
+| Action                                       | Résultat                                                                                                         |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Suivre l’état de sa demande                  | En cours, refusée (avec le motif) ou compte suspendu                                                             |
+| Corriger ses informations                    | Profession, spécialité, n° d’inscription, ville                                                                  |
+| Joindre ou remplacer une pièce justificative | Carte professionnelle, attestation de l’Ordre ou diplôme (PDF ou photo, 5 Mo) ; possible aussi dès l’inscription |
+| Renvoyer une demande refusée                 | La demande repart en file de vérification                                                                        |
+| Gérer son compte                             | Mot de passe, sécurité, suppression du compte                                                                    |
+| Se déconnecter                               |                                                                                                                  |
 
 Refusé : toute page du réseau (redirection vers la page d’attente). Un compte
 suspendu ne peut pas renvoyer sa demande lui-même.
@@ -45,17 +46,18 @@ suspendu ne peut pas renvoyer sa demande lui-même.
 
 ### Profil
 
-| Action                                    | Détail                                                           |
-| ----------------------------------------- | ---------------------------------------------------------------- |
-| Modifier son profil                       | Photo, titre, à propos, spécialité, ville, téléphone             |
-| Gérer ses expériences                     | Ajouter, modifier, supprimer                                     |
-| Gérer ses formations                      | Ajouter, modifier, supprimer                                     |
-| Gérer ses compétences                     | Ajouter, retirer (30 au maximum)                                 |
-| Voir le profil d’un confrère              | Parcours, compétences, publications, relations en commun         |
-| Signaler un profil                        | Faux profil, usurpation de titre, etc.                           |
-| Afficher sa disponibilité                 | Remplacements, gardes, à l’écoute d’opportunités, recrute        |
-| Recommander une compétence d’une relation | Retirable ; le nombre de recommandations s’affiche sur le profil |
-| Voir qui a consulté son profil            | 90 derniers jours, une visite par confrère et par jour           |
+| Action                                    | Détail                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Modifier son profil                       | Photo, photo de couverture, titre, à propos, spécialité, ville, téléphone                                                                                                                                                                                                                   |
+| Gérer ses expériences                     | Ajouter, modifier, supprimer                                                                                                                                                                                                                                                                |
+| Gérer ses formations                      | Ajouter, modifier, supprimer                                                                                                                                                                                                                                                                |
+| Gérer ses compétences                     | Ajouter, retirer (30 au maximum)                                                                                                                                                                                                                                                            |
+| Voir le profil d’un confrère              | Parcours, compétences, publications, relations en commun                                                                                                                                                                                                                                    |
+| Signaler un profil                        | Faux profil, usurpation de titre, etc.                                                                                                                                                                                                                                                      |
+| Bloquer un membre                         | Chacun cesse de voir le profil, les publications et les commentaires de l’autre ; plus d’invitation, de mention ni de message ; la relation est retirée ; le membre bloqué n’est pas prévenu. Liste et déblocage dans Paramètres › Membres bloqués. L’équipe Shita ne peut pas être bloquée |
+| Afficher sa disponibilité                 | Remplacements, gardes, à l’écoute d’opportunités, recrute                                                                                                                                                                                                                                   |
+| Recommander une compétence d’une relation | Retirable ; le nombre de recommandations s’affiche sur le profil                                                                                                                                                                                                                            |
+| Voir qui a consulté son profil            | 90 derniers jours, une visite par confrère et par jour                                                                                                                                                                                                                                      |
 
 L’e-mail, le téléphone et le n° d’inscription ne sont jamais affichés aux
 autres membres.
@@ -191,30 +193,28 @@ autre page.
 
 ## 5. Administrateur Shita
 
-| Action                                  | Détail                                                          |
-| --------------------------------------- | --------------------------------------------------------------- |
-| Valider une demande d’adhésion          | Après contrôle du n° d’inscription                              |
-| Refuser une demande                     | Motif obligatoire, communiqué au demandeur                      |
-| Valider ou refuser une page d’organisme |                                                                 |
-| Chercher un membre                      | Par nom, e-mail, n° d’inscription, statut                       |
-| Suspendre un membre                     | Motif obligatoire ; accès coupé immédiatement                   |
-| Rétablir l’accès                        | Membre suspendu ou refusé                                       |
-| Traiter un signalement                  | Classer sans suite, supprimer le contenu, ou suspendre l’auteur |
+| Action                                  | Détail                                                                                                                              |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Valider une demande d’adhésion          | Après contrôle du n° d’inscription et de la pièce justificative, lisible par les seuls administrateurs et supprimée à la validation |
+| Refuser une demande                     | Motif obligatoire, communiqué au demandeur                                                                                          |
+| Valider ou refuser une page d’organisme |                                                                                                                                     |
+| Chercher un membre                      | Par nom, e-mail, n° d’inscription, statut                                                                                           |
+| Suspendre un membre                     | Motif obligatoire ; accès coupé immédiatement                                                                                       |
+| Rétablir l’accès                        | Membre suspendu ou refusé                                                                                                           |
+| Traiter un signalement                  | Classer sans suite, supprimer le contenu, ou suspendre l’auteur                                                                     |
 
 Un administrateur ne peut pas être suspendu depuis l’interface. Le statut
 d’administrateur se donne en base de données, jamais depuis un formulaire.
 
 ## Ce qui n’existe pas encore
 
-| Manque                                                                        | Conséquence aujourd’hui                                 |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Pièces justificatives à l’inscription (carte professionnelle, diplôme)        | La vérification repose sur le n° d’inscription saisi    |
-| Bloquer un membre                                                             | Seuls le retrait de relation et le signalement existent |
-| Photo de couverture, recommandations écrites, section « Sélection » du profil |                                                         |
-| Articles longs et vidéos dans une publication                                 | Texte, images, PDF et sondage uniquement                |
-| Abonnés d’un membre (suivre sans être en relation)                            | Seules les relations existent                           |
-| Alertes d’offres                                                              |                                                         |
-| Notifications push et par e-mail                                              | Les notifications se lisent dans l’application          |
-| Messagerie en temps réel, pièces jointes, groupes                             | Actualisation toutes les 8 secondes, texte seul         |
-| Arabe et anglais                                                              | Interface en français uniquement                        |
-| Connexion unique avec les autres services Shita                               | Compte ShitaConnect séparé                              |
+| Manque                                                   | Conséquence aujourd’hui                         |
+| -------------------------------------------------------- | ----------------------------------------------- |
+| Recommandations écrites, section « Sélection » du profil |                                                 |
+| Articles longs et vidéos dans une publication            | Texte, images, PDF et sondage uniquement        |
+| Abonnés d’un membre (suivre sans être en relation)       | Seules les relations existent                   |
+| Alertes d’offres                                         |                                                 |
+| Notifications push et par e-mail                         | Les notifications se lisent dans l’application  |
+| Messagerie en temps réel, pièces jointes, groupes        | Actualisation toutes les 8 secondes, texte seul |
+| Arabe et anglais                                         | Interface en français uniquement                |
+| Connexion unique avec les autres services Shita          | Compte ShitaConnect séparé                      |

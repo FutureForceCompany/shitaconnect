@@ -56,7 +56,7 @@ class NetworkController extends Controller
         $viewer = $request->user();
 
         abort_if($viewer->is($user), 422, 'Vous ne pouvez pas vous inviter vous-même.');
-        abort_unless($user->isApproved(), 404);
+        abort_unless($user->isApproved() && ! $viewer->hasBlockWith($user), 404);
 
         $existing = $viewer->connectionWith($user);
 

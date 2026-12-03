@@ -7,6 +7,7 @@ use App\Enums\Profession;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,6 +28,7 @@ class PendingController extends Controller
             'rejectionReason' => $user->rejection_reason,
             'profession' => $user->profession->label(),
             'licenseNumber' => $user->license_number,
+            'hasProof' => $user->proof_path !== null,
             'form' => [
                 'profession' => $user->profession->value,
                 'specialty' => $user->specialty,
@@ -53,7 +55,17 @@ class PendingController extends Controller
             'specialty' => ['nullable', 'string', 'max:120'],
             'license_number' => ['nullable', 'required_unless:profession,student', 'string', 'max:60'],
             'city' => ['required', 'string', 'max:120'],
+            'proof' => User::PROOF_RULES,
         ]);
+
+        if ($request->hasFile('proof')) {
+            if ($user->proof_path) {
+                Storage::disk('local')->delete($user->proof_path);
+            }
+            $data['proof_path'] = $request->file('proof')->store('proofs', 'local');
+        }
+
+        unset($data['proof']);
 
         $user->fill($data)->forceFill(['status' => AccountStatus::Pending, 'rejection_reason' => null])->save();
 

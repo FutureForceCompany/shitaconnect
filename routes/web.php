@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\MemberAdminController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\VerificationController;
+use App\Http\Controllers\BlockController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\GroupController;
@@ -121,6 +122,10 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::get('messages/{conversation}', [MessageController::class, 'show'])->name('messages.show');
     Route::post('messages/with/{user}', [MessageController::class, 'start'])->name('messages.start');
 
+    Route::get('blocks', [BlockController::class, 'index'])->name('blocks.index');
+    Route::post('blocks/{user}', [BlockController::class, 'store'])->name('blocks.store');
+    Route::delete('blocks/{user}', [BlockController::class, 'destroy'])->name('blocks.destroy');
+
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
 
@@ -132,6 +137,7 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('verifications', [VerificationController::class, 'index'])->name('verifications.index');
+        Route::get('members/{user}/proof', [VerificationController::class, 'proof'])->name('members.proof');
         Route::patch('members/{user}/approve', [VerificationController::class, 'approveMember'])->name('members.approve');
         Route::patch('members/{user}/reject', [VerificationController::class, 'rejectMember'])->name('members.reject');
         Route::patch('organizations/{organization}/approve', [VerificationController::class, 'approveOrganization'])->name('organizations.approve');
