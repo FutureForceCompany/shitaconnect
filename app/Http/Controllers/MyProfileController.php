@@ -1,0 +1,145 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Profession;
+use App\Models\Education;
+use App\Models\Experience;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The member's own professional profile (headline, experience, education).
+ * Account settings (email, password, 2FA) stay under /settings.
+ */
+class MyProfileController extends Controller
+{
+    public function edit(Request $request): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return Inertia::render('members/Edit', [
+            'profile' => [
+                'headline' => $user->headline,
+                'profession' => $user->profession->value,
+                'specialty' => $user->specialty,
+                'city' => $user->city,
+                'phone' => $user->phone,
+                'bio' => $user->bio,
+                'avatar' => $user->avatar,
+            ],
+            'professions' => Profession::options(),
+            'experiences' => $user->experiences->map(fn (Experience $e): array => MemberController::experience($e))->all(),
+            'educations' => $user->educations->map(fn (Education $e): array => MemberController::education($e))->all(),
+        ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $data = $request->validate([
+            'headline' => ['nullable', 'string', 'max:160'],
+            'profession' => ['required', Rule::enum(Profession::class)],
+            'specialty' => ['nullable', 'string', 'max:120'],
+            'city' => ['nullable', 'string', 'max:120'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'bio' => ['nullable', 'string', 'max:3000'],
+            'avatar' => ['nullable', 'image', 'max:2048'],
+        ]);
+
+        if ($request->hasFile('avatar')) {
+            if ($user->avatar_path) {
+                Storage::disk('public')->delete($user->avatar_path);
+            }
+            $data['avatar_path'] = $request->file('avatar')->store('avatars', 'public');
+        }
+
+        unset($data['avatar']);
+        $user->update($data);
+
+        return back()->toast('Profil mis à jour.');
+    }
+
+    public function storeExperience(Request $request): RedirectResponse
+    {
+        $request->user()->experiences()->create($this->experienceData($request));
+
+        return back()->toast('Expérience ajoutée.');
+    }
+
+    public function updateExperience(Request $request, Experience $experience): RedirectResponse
+    {
+        abort_unless($experience->user_id === $request->user()->id, 403);
+        $experience->update($this->experienceData($request));
+
+        return back()->toast('Expérience mise à jour.');
+    }
+
+    public function destroyExperience(Request $request, Experience $experience): RedirectResponse
+    {
+        abort_unless($experience->user_id === $request->user()->id, 403);
+        $experience->delete();
+
+        return back()->toast('Expérience supprimée.');
+    }
+
+    public function storeEducation(Request $request): RedirectResponse
+    {
+        $request->user()->educations()->create($this->educationData($request));
+
+        return back()->toast('Formation ajoutée.');
+    }
+
+    public function updateEducation(Request $request, Education $education): RedirectResponse
+    {
+        abort_unless($education->user_id === $request->user()->id, 403);
+        $education->update($this->educationData($request));
+
+        return back()->toast('Formation mise à jour.');
+    }
+
+    public function destroyEducation(Request $request, Education $education): RedirectResponse
+    {
+        abort_unless($education->user_id === $request->user()->id, 403);
+        $education->delete();
+
+        return back()->toast('Formation supprimée.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function experienceData(Request $request): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'organization_name' => ['required', 'string', 'max:160'],
+            'city' => ['nullable', 'string', 'max:120'],
+            'started_on' => ['required', 'date', 'before_or_equal:today'],
+            'ended_on' => ['nullable', 'date', 'after_or_equal:started_on'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function educationData(Request $request): array
+    {
+        return $request->validate([
+            'school' => ['required', 'string', 'max:160'],
+            'degree' => ['required', 'string', 'max:160'],
+            'field' => ['nullable', 'string', 'max:160'],
+            'start_year' => ['nullable', 'integer', 'min:1950', 'max:2100'],
+            'end_year' => ['nullable', 'integer', 'min:1950', 'max:2100', 'gte:start_year'],
+        ]);
+    }
+}

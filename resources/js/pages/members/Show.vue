@@ -1,0 +1,240 @@
+<script setup lang="ts">
+import { Head, Link, router } from '@inertiajs/vue3';
+import {
+    BriefcaseBusiness,
+    GraduationCap,
+    MapPin,
+    MessageSquare,
+    Pencil,
+    UserCheck,
+    UserPlus,
+} from '@lucide/vue';
+import MemberAvatar from '@/components/connect/MemberAvatar.vue';
+import Panel from '@/components/connect/Panel.vue';
+import PostCard from '@/components/connect/PostCard.vue';
+import { Button } from '@/components/ui/button';
+import { monthYear } from '@/lib/format';
+import connections from '@/routes/connections';
+import me from '@/routes/me';
+import messages from '@/routes/messages';
+import type { Education, Experience, Member, Post } from '@/types';
+
+const props = defineProps<{
+    member: Member & {
+        bio: string | null;
+        member_since: string | null;
+        connections_count: number;
+    };
+    experiences: Experience[];
+    educations: Education[];
+    posts: Post[];
+    isSelf: boolean;
+    connection: {
+        id: number;
+        status: 'pending' | 'accepted';
+        sent_by_viewer: boolean;
+    } | null;
+}>();
+
+const invite = () =>
+    router.post(
+        connections.store(props.member.id).url,
+        {},
+        { preserveScroll: true },
+    );
+
+const accept = () =>
+    router.patch(
+        connections.accept(props.connection!.id).url,
+        {},
+        { preserveScroll: true },
+    );
+
+const remove = (question: string) => {
+    if (confirm(question)) {
+        router.delete(connections.destroy(props.connection!.id).url, {
+            preserveScroll: true,
+        });
+    }
+};
+
+const message = () => router.post(messages.start(props.member.id).url);
+</script>
+
+<template>
+    <Head :title="member.name" />
+
+    <div class="mx-auto max-w-3xl space-y-4">
+        <section class="overflow-hidden rounded-xl border bg-card shadow-xs">
+            <div class="h-24 bg-brand sm:h-32" />
+            <div class="px-4 pb-5 sm:px-6">
+                <MemberAvatar
+                    :name="member.name"
+                    :src="member.avatar"
+                    size="xl"
+                    class="-mt-14 ring-4 ring-card"
+                />
+                <div
+                    class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+                >
+                    <div class="min-w-0">
+                        <h1 class="text-2xl font-bold">{{ member.name }}</h1>
+                        <p v-if="member.headline" class="text-[15px]">
+                            {{ member.headline }}
+                        </p>
+                        <p class="mt-1 text-sm text-muted-foreground">
+                            {{
+                                [member.profession, member.specialty]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                            }}
+                        </p>
+                        <p
+                            class="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground"
+                        >
+                            <span
+                                v-if="member.city"
+                                class="inline-flex items-center gap-1"
+                            >
+                                <MapPin class="size-3.5" /> {{ member.city }}
+                            </span>
+                            <span>
+                                {{ member.connections_count }} relation{{
+                                    member.connections_count > 1 ? 's' : ''
+                                }}
+                            </span>
+                        </p>
+                    </div>
+
+                    <div class="flex shrink-0 flex-wrap gap-2">
+                        <Button v-if="isSelf" variant="outline" as-child>
+                            <Link :href="me.edit()">
+                                <Pencil class="size-4" /> Modifier le profil
+                            </Link>
+                        </Button>
+                        <template v-else-if="!connection">
+                            <Button @click="invite">
+                                <UserPlus class="size-4" /> Se connecter
+                            </Button>
+                        </template>
+                        <template v-else-if="connection.status === 'accepted'">
+                            <Button @click="message">
+                                <MessageSquare class="size-4" /> Message
+                            </Button>
+                            <Button
+                                variant="outline"
+                                @click="
+                                    remove(
+                                        'Retirer ce membre de votre réseau ?',
+                                    )
+                                "
+                            >
+                                <UserCheck class="size-4" /> Relation
+                            </Button>
+                        </template>
+                        <template v-else-if="connection.sent_by_viewer">
+                            <Button
+                                variant="outline"
+                                @click="remove('Annuler votre invitation ?')"
+                            >
+                                Invitation envoyée
+                            </Button>
+                        </template>
+                        <template v-else>
+                            <Button @click="accept">Accepter</Button>
+                            <Button
+                                variant="outline"
+                                @click="remove('Refuser cette invitation ?')"
+                            >
+                                Refuser
+                            </Button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <Panel v-if="member.bio" title="À propos">
+            <p class="text-[15px] leading-relaxed whitespace-pre-line">
+                {{ member.bio }}
+            </p>
+        </Panel>
+
+        <Panel v-if="experiences.length" title="Expérience">
+            <ul class="space-y-4">
+                <li
+                    v-for="experience in experiences"
+                    :key="experience.id"
+                    class="flex gap-3"
+                >
+                    <BriefcaseBusiness
+                        class="mt-0.5 size-5 shrink-0 text-muted-foreground"
+                    />
+                    <div>
+                        <p class="font-semibold">{{ experience.title }}</p>
+                        <p class="text-sm">
+                            {{
+                                [experience.organization_name, experience.city]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                            }}
+                        </p>
+                        <p class="text-sm text-muted-foreground">
+                            {{ monthYear(experience.started_on) }} –
+                            {{
+                                experience.ended_on
+                                    ? monthYear(experience.ended_on)
+                                    : 'aujourd’hui'
+                            }}
+                        </p>
+                        <p
+                            v-if="experience.description"
+                            class="mt-1 text-sm whitespace-pre-line"
+                        >
+                            {{ experience.description }}
+                        </p>
+                    </div>
+                </li>
+            </ul>
+        </Panel>
+
+        <Panel v-if="educations.length" title="Formation">
+            <ul class="space-y-4">
+                <li
+                    v-for="education in educations"
+                    :key="education.id"
+                    class="flex gap-3"
+                >
+                    <GraduationCap
+                        class="mt-0.5 size-5 shrink-0 text-muted-foreground"
+                    />
+                    <div>
+                        <p class="font-semibold">{{ education.school }}</p>
+                        <p class="text-sm">
+                            {{
+                                [education.degree, education.field]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                            }}
+                        </p>
+                        <p
+                            v-if="education.start_year || education.end_year"
+                            class="text-sm text-muted-foreground"
+                        >
+                            {{
+                                [education.start_year, education.end_year]
+                                    .filter(Boolean)
+                                    .join(' – ')
+                            }}
+                        </p>
+                    </div>
+                </li>
+            </ul>
+        </Panel>
+
+        <h2 v-if="posts.length" class="px-1 pt-2 text-base font-semibold">
+            Publications récentes
+        </h2>
+        <PostCard v-for="post in posts" :key="post.id" :post="post" />
+    </div>
+</template>

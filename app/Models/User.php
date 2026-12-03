@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\AccountStatus;
+use App\Enums\Profession;
+use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Fortify\Contracts\PasskeyUser;
+use Laravel\Fortify\PasskeyAuthenticatable;
+use Laravel\Fortify\TwoFactorAuthenticatable;
+
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property Carbon|null $email_verified_at
+ * @property string $password
+ * @property string|null $two_factor_secret
+ * @property string|null $two_factor_recovery_codes
+ * @property Carbon|null $two_factor_confirmed_at
+ * @property string|null $remember_token
+ * @property Profession $profession
+ * @property string|null $specialty
+ * @property string|null $license_number
+ * @property string|null $city
+ * @property string|null $phone
+ * @property string|null $headline
+ * @property string|null $bio
+ * @property string|null $avatar_path
+ * @property AccountStatus $status
+ * @property Carbon|null $reviewed_at
+ * @property int|null $reviewed_by
+ * @property string|null $rejection_reason
+ * @property bool $is_admin
+ * @property-read string|null $avatar
+ * @property-read Collection<int, Experience> $experiences
+ * @property-read Collection<int, Education> $educations
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+#[Fillable(['name', 'email', 'password', 'profession', 'specialty', 'license_number', 'city', 'phone', 'headline', 'bio', 'avatar_path'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /** @var list<string> */
+    protected $appends = ['avatar'];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'profession' => Profession::class,
+            'status' => AccountStatus::class,
+            'reviewed_at' => 'datetime',
+            'is_admin' => 'boolean',
+            /* @chisel-2fa */
+            'two_factor_confirmed_at' => 'datetime',
+            /* @end-chisel-2fa */
+        ];
+    }
+
+    public function getAvatarAttribute(): ?string
+    {
+        return $this->avatar_path ? Storage::disk('public')->url($this->avatar_path) : null;
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->status === AccountStatus::Approved;
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     */
+    public function scopeApproved(Builder $query): void
+    {
+        $query->where('status', AccountStatus::Approved->value);
+    }
+
+    /**
+     * @return HasMany<Experience, $this>
+     */
+    public function experiences(): HasMany
+    {
+        return $this->hasMany(Experience::class)->orderByDesc('started_on');
+    }
+
+    /**
+     * @return HasMany<Education, $this>
+     */
+    public function educations(): HasMany
+    {
+        return $this->hasMany(Education::class)->orderByDesc('end_year');
+    }
+
+    /**
+     * @return HasMany<Post, $this>
+     */
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
+    /**
+     * @return BelongsToMany<Organization, $this>
+     */
+    public function administeredOrganizations(): BelongsToMany
+    {
+        return $this->belongsToMany(Organization::class, 'organization_admins')->withTimestamps();
+    }
+
+    /**
+     * @return BelongsToMany<Organization, $this>
+     */
+    public function followedOrganizations(): BelongsToMany
+    {
+        return $this->belongsToMany(Organization::class, 'organization_followers')->withTimestamps();
+    }
+
+    /**
+     * Ids of every member this user has an accepted connection with.
+     *
+     * @return list<int>
+     */
+    public function connectionIds(): array
+    {
+        return array_values(Connection::query()
+            ->where('status', Connection::ACCEPTED)
+            ->where(fn (Builder $q) => $q->where('requester_id', $this->id)->orWhere('addressee_id', $this->id))
+            ->get(['requester_id', 'addressee_id'])
+            ->map(fn (Connection $c): int => $c->requester_id === $this->id ? $c->addressee_id : $c->requester_id)
+            ->all());
+    }
+
+    public function connectionWith(User $other): ?Connection
+    {
+        return Connection::between($this->id, $other->id)->first();
+    }
+
+    public function isConnectedTo(User $other): bool
+    {
+        return Connection::between($this->id, $other->id)->where('status', Connection::ACCEPTED)->exists();
+    }
+}

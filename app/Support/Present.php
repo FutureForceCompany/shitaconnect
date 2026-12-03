@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Comment;
+use App\Models\JobOffer;
+use App\Models\Organization;
+use App\Models\Post;
+use App\Models\User;
+
+/**
+ * Shapes models for the frontend. Pages never receive raw models of other
+ * members, so private fields (email, phone, licence number) cannot leak.
+ */
+class Present
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public static function member(User $user): array
+    {
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'headline' => $user->headline,
+            'profession' => $user->profession->label(),
+            'specialty' => $user->specialty,
+            'city' => $user->city,
+            'avatar' => $user->avatar,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function organization(Organization $organization): array
+    {
+        return [
+            'id' => $organization->id,
+            'slug' => $organization->slug,
+            'name' => $organization->name,
+            'type' => $organization->type->label(),
+            'city' => $organization->city,
+            'logo' => $organization->logo,
+            'status' => $organization->status->value,
+            'followers_count' => $organization->followers_count ?? null,
+        ];
+    }
+
+    /**
+     * Expects author, organization, comments.author loaded, plus likers_count,
+     * comments_count and the liked_by_viewer exists-flag.
+     *
+     * @return array<string, mixed>
+     */
+    public static function post(Post $post, User $viewer): array
+    {
+        return [
+            'id' => $post->id,
+            'body' => $post->body,
+            'image' => $post->imageUrl(),
+            'created_at' => $post->created_at->toIso8601String(),
+            'author' => self::member($post->author),
+            'organization' => $post->organization ? self::organization($post->organization) : null,
+            'likes_count' => (int) ($post->likers_count ?? 0),
+            'comments_count' => (int) ($post->comments_count ?? 0),
+            'liked' => (bool) ($post->liked_by_viewer ?? false),
+            'can_delete' => $post->user_id === $viewer->id || $viewer->is_admin,
+            'comments' => $post->comments->map(fn (Comment $comment): array => [
+                'id' => $comment->id,
+                'body' => $comment->body,
+                'created_at' => $comment->created_at->toIso8601String(),
+                'author' => self::member($comment->author),
+                'can_delete' => $comment->user_id === $viewer->id || $viewer->is_admin,
+            ])->all(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function job(JobOffer $job): array
+    {
+        return [
+            'id' => $job->id,
+            'title' => $job->title,
+            'contract_type' => $job->contract_type->label(),
+            'profession' => $job->profession?->label(),
+            'city' => $job->city,
+            'description' => $job->description,
+            'is_open' => $job->isOpen(),
+            'closes_on' => $job->closes_on?->toDateString(),
+            'created_at' => $job->created_at->toIso8601String(),
+            'organization' => self::organization($job->organization),
+        ];
+    }
+}

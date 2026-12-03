@@ -1,0 +1,88 @@
+<?php
+
+use App\Http\Controllers\Admin\VerificationController;
+use App\Http\Controllers\FeedController;
+use App\Http\Controllers\JobController;
+use App\Http\Controllers\MemberController;
+use App\Http\Controllers\MessageController;
+use App\Http\Controllers\MyProfileController;
+use App\Http\Controllers\NetworkController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\PendingController;
+use App\Http\Controllers\PostController;
+use App\Http\Controllers\PostShowController;
+use App\Http\Controllers\SearchController;
+use Illuminate\Support\Facades\Route;
+
+// The only public page. Everything else requires a verified professional account.
+Route::get('/', fn () => auth()->check() ? redirect()->route('feed') : inertia('Welcome'))->name('home');
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('pending', PendingController::class)->name('pending');
+});
+
+Route::middleware(['auth', 'verified', 'approved'])->group(function () {
+    Route::get('feed', [FeedController::class, 'index'])->name('feed');
+
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::post('posts', [PostController::class, 'store'])->name('posts.store');
+        Route::post('posts/{post}/like', [PostController::class, 'like'])->name('posts.like');
+        Route::post('posts/{post}/comments', [PostController::class, 'comment'])->name('posts.comment');
+        Route::post('connections/{user}', [NetworkController::class, 'store'])->name('connections.store');
+        Route::post('messages/{conversation}', [MessageController::class, 'store'])->name('messages.store');
+        Route::post('jobs/{job}/apply', [JobController::class, 'apply'])->name('jobs.apply');
+    });
+
+    Route::get('posts/{post}', PostShowController::class)->whereNumber('post')->name('posts.show');
+    Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
+    Route::delete('comments/{comment}', [PostController::class, 'destroyComment'])->name('comments.destroy');
+
+    Route::get('members/{user}', [MemberController::class, 'show'])->name('members.show');
+
+    Route::get('me', [MyProfileController::class, 'edit'])->name('me.edit');
+    Route::post('me', [MyProfileController::class, 'update'])->name('me.update');
+    Route::post('me/experiences', [MyProfileController::class, 'storeExperience'])->name('experiences.store');
+    Route::put('me/experiences/{experience}', [MyProfileController::class, 'updateExperience'])->name('experiences.update');
+    Route::delete('me/experiences/{experience}', [MyProfileController::class, 'destroyExperience'])->name('experiences.destroy');
+    Route::post('me/educations', [MyProfileController::class, 'storeEducation'])->name('educations.store');
+    Route::put('me/educations/{education}', [MyProfileController::class, 'updateEducation'])->name('educations.update');
+    Route::delete('me/educations/{education}', [MyProfileController::class, 'destroyEducation'])->name('educations.destroy');
+
+    Route::get('network', [NetworkController::class, 'index'])->name('network.index');
+    Route::patch('connections/{connection}/accept', [NetworkController::class, 'accept'])->name('connections.accept');
+    Route::delete('connections/{connection}', [NetworkController::class, 'destroy'])->name('connections.destroy');
+
+    Route::get('organizations', [OrganizationController::class, 'index'])->name('organizations.index');
+    Route::get('organizations/create', [OrganizationController::class, 'create'])->name('organizations.create');
+    Route::post('organizations', [OrganizationController::class, 'store'])->name('organizations.store');
+    Route::get('organizations/{organization}', [OrganizationController::class, 'show'])->name('organizations.show');
+    Route::get('organizations/{organization}/edit', [OrganizationController::class, 'edit'])->name('organizations.edit');
+    Route::post('organizations/{organization}', [OrganizationController::class, 'update'])->name('organizations.update');
+    Route::post('organizations/{organization}/follow', [OrganizationController::class, 'follow'])->name('organizations.follow');
+
+    Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
+    Route::get('jobs/create', [JobController::class, 'create'])->name('jobs.create');
+    Route::post('jobs', [JobController::class, 'store'])->name('jobs.store');
+    Route::get('jobs/{job}', [JobController::class, 'show'])->name('jobs.show');
+    Route::patch('jobs/{job}/close', [JobController::class, 'close'])->name('jobs.close');
+
+    Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('messages/{conversation}', [MessageController::class, 'show'])->name('messages.show');
+    Route::post('messages/with/{user}', [MessageController::class, 'start'])->name('messages.start');
+
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
+
+    Route::get('search', [SearchController::class, 'index'])->name('search.index');
+
+    Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('verifications', [VerificationController::class, 'index'])->name('verifications.index');
+        Route::patch('members/{user}/approve', [VerificationController::class, 'approveMember'])->name('members.approve');
+        Route::patch('members/{user}/reject', [VerificationController::class, 'rejectMember'])->name('members.reject');
+        Route::patch('organizations/{organization}/approve', [VerificationController::class, 'approveOrganization'])->name('organizations.approve');
+        Route::patch('organizations/{organization}/reject', [VerificationController::class, 'rejectOrganization'])->name('organizations.reject');
+    });
+});
+
+require __DIR__.'/settings.php';

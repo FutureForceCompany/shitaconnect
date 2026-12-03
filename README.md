@@ -1,0 +1,92 @@
+# ShitaConnect
+
+Le réseau professionnel **réservé aux professionnels de santé** — une marque de l’écosystème
+Shita Health Systems (Shitadoc, ShitaTabib, ShitaLab, ShitaPharm, ShitaNetwork, ShitaConnect).
+
+ShitaConnect reprend les fonctions de base d’un réseau professionnel (profil, relations, fil
+d’actualité, pages d’organismes, offres, messagerie), mais **rien n’est public** : chaque compte est
+vérifié par l’équipe Shita avant d’accéder au réseau.
+
+## Ce qui existe
+
+| Domaine        | Fonctionnalités                                                                                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accès          | Inscription avec profession et n° INPE / Ordre, e-mail confirmé, compte « en attente » jusqu’à validation par un administrateur. 2FA et clés d’accès (Fortify).       |
+| Profil         | Titre, profession, spécialité, ville, présentation, photo, expériences, formations.                                                                                   |
+| Réseau         | Invitations, acceptation / refus, relations, suggestions (même profession, même ville).                                                                               |
+| Fil            | Publications (texte + image), j’aime, commentaires. Onglets « Mon réseau » et « Toute la communauté ».                                                                |
+| Organismes     | Pages d’hôpitaux, cliniques, cabinets, pharmacies, laboratoires, facultés, ordres, industrie… validées par l’équipe Shita. Abonnement, publication au nom de la page. |
+| Offres         | Postes, gardes, remplacements, stages publiés par les pages validées. Candidature en un clic, visible des seuls administrateurs de la page.                           |
+| Messagerie     | Conversations privées, réservées aux relations.                                                                                                                       |
+| Notifications  | Invitations, réactions, candidatures, validation du compte.                                                                                                           |
+| Recherche      | Membres vérifiés et organismes validés, filtre par profession.                                                                                                        |
+| Administration | File de vérification des membres et des pages (`/admin/verifications`).                                                                                               |
+| Mobile         | Application installable (PWA) : barre d’onglets sur téléphone, icônes, écran hors connexion.                                                                          |
+
+## Architecture
+
+Une seule base de code pour le web et le mobile :
+
+- **Laravel 13 · PHP 8.3+ · Inertia 3 · Vue 3 · TypeScript · Tailwind 4 · shadcn-vue · Fortify** — le
+  même socle que Shitadoc, pour partager compétences, conventions et hébergement.
+- **PWA** : l’interface est responsive « mobile d’abord » et installable sur Android, iOS et
+  ordinateur depuis le navigateur (`public/manifest.webmanifest`, `public/sw.js`). Le service worker
+  ne met en cache que les fichiers statiques : aucune page ni donnée de membre n’est stockée hors
+  ligne.
+- **Publication sur les stores** (plus tard, si besoin) : envelopper la PWA avec Capacitor ou une
+  Trusted Web Activity, sans réécrire l’application.
+- **Base de données** : SQLite en local, PostgreSQL en production. Le code n’utilise que du SQL
+  portable.
+
+Règles d’accès à connaître avant de modifier le code :
+
+- Toutes les routes applicatives passent par `auth`, `verified` et `approved`
+  (`App\Http\Middleware\EnsureAccountIsApproved`). La seule page publique est l’accueil.
+- Les pages ne reçoivent jamais un modèle `User` brut d’un autre membre : tout passe par
+  `App\Support\Present`, qui n’expose ni e-mail, ni téléphone, ni numéro d’inscription.
+- `status` et `is_admin` ne sont pas assignables en masse : ils ne changent que par
+  `Admin\VerificationController`.
+
+## Démarrer
+
+```bash
+composer setup                       # dépendances, .env, clé, migrations, build
+php artisan migrate:fresh --seed     # réseau de démonstration
+php artisan storage:link             # photos et logos
+composer dev                         # serveur + file d’attente + logs + vite
+```
+
+Comptes de démonstration (mot de passe `password`, modifiable via `SEED_USER_PASSWORD`) :
+
+| Compte                      | Rôle                                             |
+| --------------------------- | ------------------------------------------------ |
+| `admin@shitaconnect.test`   | Administrateur (vérifications)                   |
+| `salma@shitaconnect.test`   | Médecin, avec relations, invitations et messages |
+| `youssef@shitaconnect.test` | Pharmacien, administre « Pharmacie Al Amal »     |
+| `karim@shitaconnect.test`   | Infirmier, administre « Clinique Anfa »          |
+| `mehdi@shitaconnect.test`   | Compte en attente de vérification                |
+
+Pour nommer le premier administrateur en production :
+
+```bash
+php artisan tinker --execute="App\Models\User::where('email', 'vous@exemple.ma')->first()->forceFill(['is_admin' => true, 'status' => 'approved'])->save();"
+```
+
+## Qualité
+
+```bash
+composer test          # pint, phpstan, phpunit
+npm run check          # lint + format
+npm run types:check    # vue-tsc
+```
+
+## À faire ensuite
+
+- Remplacer le logo provisoire (`resources/js/components/AppLogoIcon.vue`, `public/favicon.svg`,
+  `public/icons/`) par le pack officiel ShitaConnect.
+- Notifications push et messagerie temps réel (Laravel Reverb) à la place de l’actualisation
+  périodique.
+- Pièces justificatives à l’inscription (carte professionnelle, attestation d’étudiant).
+- Signalement et modération des contenus, suspension de compte depuis l’administration.
+- Arabe et anglais (les textes sont aujourd’hui en français dans les composants).
+- Connexion unique avec les autres marques Shita.

@@ -1,0 +1,82 @@
+export type Member = {
+    id: number;
+    name: string;
+    headline: string | null;
+    profession: string;
+    specialty: string | null;
+    city: string | null;
+    avatar: string | null;
+};
+
+export type Organization = {
+    id: number;
+    slug: string;
+    name: string;
+    type: string;
+    city: string | null;
+    logo: string | null;
+    status: 'pending' | 'approved' | 'rejected' | 'suspended';
+    followers_count: number | null;
+};
+
+export type PostComment = {
+    id: number;
+    body: string;
+    created_at: string;
+    author: Member;
+    can_delete: boolean;
+};
+
+export type Post = {
+    id: number;
+    body: string;
+    image: string | null;
+    created_at: string;
+    author: Member;
+    organization: Organization | null;
+    likes_count: number;
+    comments_count: number;
+    liked: boolean;
+    can_delete: boolean;
+    comments: PostComment[];
+};
+
+export type Job = {
+    id: number;
+    title: string;
+    contract_type: string;
+    profession: string | null;
+    city: string | null;
+    description: string;
+    is_open: boolean;
+    closes_on: string | null;
+    created_at: string;
+    organization: Organization;
+};
+
+export type Experience = {
+    id: number;
+    title: string;
+    organization_name: string;
+    city: string | null;
+    started_on: string;
+    ended_on: string | null;
+    description: string | null;
+};
+
+export type Education = {
+    id: number;
+    school: string;
+    degree: string;
+    field: string | null;
+    start_year: number | null;
+    end_year: number | null;
+};
+
+export type Option = { value: string; label: string };
+
+export type Counters = {
+    notifications: number;
+    messages: number;
+    invitations: number;
+};

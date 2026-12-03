@@ -1,0 +1,40 @@
+{
+    "name": "ShitaConnect",
+    "short_name": "ShitaConnect",
+    "description": "Le réseau réservé aux professionnels de santé — Shita Health Systems.",
+    "lang": "fr",
+    "dir": "ltr",
+    "id": "/",
+    "start_url": "/feed",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#F7F6F3",
+    "theme_color": "#FFC23D",
+    "categories": ["medical", "social", "business"],
+    "icons": [
+        {
+            "src": "/icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "shortcuts": [
+        { "name": "Messages", "url": "/messages" },
+        { "name": "Mon réseau", "url": "/network" },
+        { "name": "Offres", "url": "/jobs" }
+    ]
+}

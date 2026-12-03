@@ -1,0 +1,115 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\ContractType;
+use App\Enums\OrganizationType;
+use App\Enums\Profession;
+use App\Models\Connection;
+use App\Models\Conversation;
+use App\Models\Organization;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
+
+/**
+ * Demo network for local development. Never run in production: every account
+ * uses the password from SEED_USER_PASSWORD (default "password").
+ */
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $password = (string) config('app.seed_user_password');
+
+        $member = fn (string $name, string $email, Profession $profession, ?string $specialty, string $city, string $headline, array $extra = []): User => User::factory()->create([
+            'name' => $name,
+            'email' => $email,
+            'password' => $password,
+            'profession' => $profession,
+            'specialty' => $specialty,
+            'city' => $city,
+            'headline' => $headline,
+            ...$extra,
+        ]);
+
+        $admin = $member('Équipe Shita', 'admin@shitaconnect.test', Profession::Manager, null, 'Casablanca', 'Équipe de vérification ShitaConnect', ['is_admin' => true]);
+        $salma = $member('Dr Salma Bennani', 'salma@shitaconnect.test', Profession::Doctor, 'Dermatologie', 'Casablanca', 'Dermatologue · Cabinet Bennani', [
+            'bio' => 'Dermatologue libérale à Casablanca. Intérêt particulier pour la dermatologie pédiatrique et la télé-expertise.',
+        ]);
+        $youssef = $member('Youssef El Amrani', 'youssef@shitaconnect.test', Profession::Pharmacist, 'Officine', 'Rabat', 'Pharmacien titulaire · Pharmacie Al Amal');
+        $nadia = $member('Dr Nadia Tazi', 'nadia@shitaconnect.test', Profession::Biologist, 'Biologie médicale', 'Marrakech', 'Biologiste responsable · Laboratoire Atlas');
+        $karim = $member('Karim Idrissi', 'karim@shitaconnect.test', Profession::Nurse, 'Anesthésie-réanimation', 'Casablanca', 'Infirmier anesthésiste · Clinique Anfa');
+        $hind = $member('Dr Hind Chraibi', 'hind@shitaconnect.test', Profession::Dentist, 'Orthodontie', 'Tanger', 'Orthodontiste');
+        $omar = $member('Omar Lahlou', 'omar@shitaconnect.test', Profession::Student, 'Médecine, 6ᵉ année', 'Fès', 'Externe · Faculté de médecine de Fès');
+
+        // Two requests waiting in the verification queue.
+        User::factory()->pending()->create(['name' => 'Dr Mehdi Alaoui', 'email' => 'mehdi@shitaconnect.test', 'password' => $password, 'profession' => Profession::Doctor, 'specialty' => 'Cardiologie', 'city' => 'Agadir']);
+        User::factory()->pending()->create(['name' => 'Sara Berrada', 'email' => 'sara@shitaconnect.test', 'password' => $password, 'profession' => Profession::Physiotherapist, 'city' => 'Rabat']);
+
+        $salma->experiences()->createMany([
+            ['title' => 'Dermatologue libérale', 'organization_name' => 'Cabinet Bennani', 'city' => 'Casablanca', 'started_on' => '2019-09-01'],
+            ['title' => 'Médecin résidente en dermatologie', 'organization_name' => 'CHU Ibn Rochd', 'city' => 'Casablanca', 'started_on' => '2014-10-01', 'ended_on' => '2019-06-30'],
+        ]);
+        $salma->educations()->create(['school' => 'Faculté de médecine et de pharmacie de Casablanca', 'degree' => 'Doctorat en médecine', 'field' => 'Spécialité dermatologie', 'start_year' => 2007, 'end_year' => 2019]);
+
+        $organization = function (string $name, OrganizationType $type, string $city, string $description, User $owner): Organization {
+            $organization = Organization::factory()->create([
+                'name' => $name, 'slug' => Str::slug($name), 'type' => $type, 'city' => $city,
+                'description' => $description, 'created_by' => $owner->id,
+            ]);
+            $organization->admins()->attach($owner->id);
+            $organization->followers()->attach($owner->id);
+
+            return $organization;
+        };
+
+        $clinic = $organization('Clinique Anfa', OrganizationType::Clinic, 'Casablanca', 'Clinique pluridisciplinaire : chirurgie, maternité, réanimation et imagerie.', $karim);
+        $lab = $organization('Laboratoire Atlas', OrganizationType::Laboratory, 'Marrakech', 'Laboratoire d’analyses de biologie médicale accrédité.', $nadia);
+        $pharmacy = $organization('Pharmacie Al Amal', OrganizationType::Pharmacy, 'Rabat', 'Pharmacie d’officine, conseil et préparations magistrales.', $youssef);
+        Organization::factory()->pending()->create(['name' => 'Centre d’imagerie du Nord', 'slug' => 'centre-imagerie-du-nord', 'type' => OrganizationType::Imaging, 'city' => 'Tanger', 'created_by' => $hind->id])
+            ->admins()->attach($hind->id);
+
+        $clinic->followers()->attach([$salma->id, $omar->id]);
+        $lab->followers()->attach([$salma->id]);
+
+        $connect = fn (User $a, User $b) => Connection::create(['requester_id' => $a->id, 'addressee_id' => $b->id, 'status' => Connection::ACCEPTED, 'accepted_at' => now()]);
+        $connect($salma, $youssef);
+        $connect($salma, $nadia);
+        $connect($karim, $salma);
+        $connect($youssef, $nadia);
+        Connection::create(['requester_id' => $hind->id, 'addressee_id' => $salma->id]);
+        Connection::create(['requester_id' => $omar->id, 'addressee_id' => $salma->id]);
+
+        $post = fn (User $author, string $body, ?Organization $as = null, int $hoursAgo = 1) => $author->posts()->create([
+            'body' => $body, 'organization_id' => $as?->id,
+            'created_at' => now()->subHours($hoursAgo), 'updated_at' => now()->subHours($hoursAgo),
+        ]);
+
+        $first = $post($youssef, "Rappel aux confrères : la campagne de vaccination antigrippale a démarré. Pensez à vérifier vos stocks et la chaîne du froid.\n\nQui a déjà reçu ses doses à Rabat ?", null, 3);
+        $first->likers()->attach([$salma->id, $nadia->id]);
+        $first->comments()->create(['user_id' => $salma->id, 'body' => 'Merci Youssef. Beaucoup de demandes au cabinet cette semaine.']);
+
+        $post($nadia, 'Le laboratoire étend ses horaires de prélèvement : ouverture dès 7 h du lundi au samedi.', $lab, 8);
+        $post($karim, 'La clinique organise une journée de formation aux gestes d’urgence le mois prochain. Ouverte à tous les soignants, inscription auprès du secrétariat.', $clinic, 20);
+        $post($salma, 'Retour du congrès de dermatologie : très bonnes sessions sur la dermatoscopie digitale. Je partage mes notes avec les confrères intéressés.', null, 30);
+        $post($omar, 'Je recherche un stage d’été en médecine interne, de préférence à Fès ou Rabat. Merci pour vos recommandations !', null, 40);
+
+        $clinic->jobOffers()->create([
+            'user_id' => $karim->id, 'title' => 'Infirmier(ère) de bloc opératoire', 'contract_type' => ContractType::Permanent,
+            'profession' => Profession::Nurse, 'city' => 'Casablanca',
+            'description' => "La Clinique Anfa recrute un(e) infirmier(ère) de bloc opératoire.\n\n- 2 ans d’expérience souhaités\n- Poste de jour, astreintes partagées",
+        ]);
+        $pharmacy->jobOffers()->create([
+            'user_id' => $youssef->id, 'title' => 'Pharmacien remplaçant (août)', 'contract_type' => ContractType::Replacement,
+            'profession' => Profession::Pharmacist, 'city' => 'Rabat',
+            'description' => 'Remplacement du titulaire du 1ᵉʳ au 31 août. Officine de quartier, équipe de trois préparateurs.',
+        ]);
+
+        $conversation = Conversation::betweenUsers($salma, $youssef);
+        $conversation->messages()->create(['sender_id' => $youssef->id, 'body' => 'Bonjour Salma, as-tu reçu le nouveau protocole pour les préparations magistrales ?', 'created_at' => now()->subHours(2)]);
+        $conversation->update(['last_message_at' => now()->subHours(2)]);
+
+        unset($admin);
+    }
+}

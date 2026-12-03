@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import { Link, router } from '@inertiajs/vue3';
+import { LogOut, Settings, ShieldCheck, UserRound } from '@lucide/vue';
+import {
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
+import UserInfo from '@/components/UserInfo.vue';
+import { logout } from '@/routes';
+import verifications from '@/routes/admin/verifications';
+import members from '@/routes/members';
+import { edit } from '@/routes/profile';
+import type { User } from '@/types';
+
+type Props = {
+    user: User;
+};
+
+const handleLogout = () => {
+    router.flushAll();
+};
+
+defineProps<Props>();
+</script>
+
+<template>
+    <DropdownMenuLabel class="p-0 font-normal">
+        <div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+            <UserInfo :user="user" :show-email="true" />
+        </div>
+    </DropdownMenuLabel>
+    <DropdownMenuSeparator />
+    <DropdownMenuGroup>
+        <DropdownMenuItem v-if="user.status === 'approved'" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer"
+                :href="members.show(user.id)"
+            >
+                <UserRound class="mr-2 h-4 w-4" />
+                Mon profil
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+            v-if="user.is_admin && user.status === 'approved'"
+            :as-child="true"
+        >
+            <Link
+                class="block w-full cursor-pointer"
+                :href="verifications.index()"
+            >
+                <ShieldCheck class="mr-2 h-4 w-4" />
+                Vérifications
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem :as-child="true">
+            <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
+                <Settings class="mr-2 h-4 w-4" />
+                Paramètres du compte
+            </Link>
+        </DropdownMenuItem>
+    </DropdownMenuGroup>
+    <DropdownMenuSeparator />
+    <DropdownMenuItem :as-child="true">
+        <Link
+            class="block w-full cursor-pointer"
+            :href="logout()"
+            @click="handleLogout"
+            as="button"
+            data-test="logout-button"
+        >
+            <LogOut class="mr-2 h-4 w-4" />
+            Se déconnecter
+        </Link>
+    </DropdownMenuItem>
+</template>
