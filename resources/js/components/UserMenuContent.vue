@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { LogOut, Settings, ShieldCheck, UserRound } from '@lucide/vue';
 import {
     DropdownMenuGroup,
@@ -23,6 +23,8 @@ const handleLogout = () => {
 };
 
 defineProps<Props>();
+
+const page = usePage();
 </script>
 
 <template>
@@ -51,7 +53,13 @@ defineProps<Props>();
                 :href="verifications.index()"
             >
                 <ShieldCheck class="mr-2 h-4 w-4" />
-                Vérifications
+                Administration
+                <span
+                    v-if="page.props.counters?.moderation"
+                    class="ml-auto rounded-full bg-brand px-1.5 text-xs font-semibold text-black"
+                >
+                    {{ page.props.counters.moderation }}
+                </span>
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem :as-child="true">

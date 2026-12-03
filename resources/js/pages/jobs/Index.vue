@@ -42,11 +42,16 @@ const apply = () =>
     <div class="mx-auto max-w-3xl space-y-4">
         <div class="flex items-center justify-between gap-3">
             <h1 class="text-xl font-bold">Offres et remplacements</h1>
-            <Button v-if="canPublish" as-child>
-                <Link :href="routes.create()">
-                    <Plus class="size-4" /> Publier une offre
-                </Link>
-            </Button>
+            <div class="flex flex-wrap justify-end gap-2">
+                <Button variant="outline" as-child>
+                    <Link :href="routes.mine()">Mes candidatures</Link>
+                </Button>
+                <Button v-if="canPublish" as-child>
+                    <Link :href="routes.create()">
+                        <Plus class="size-4" /> Publier une offre
+                    </Link>
+                </Button>
+            </div>
         </div>
 
         <Panel>

@@ -54,6 +54,7 @@ class JobController extends Controller
         abort_if($organizations->isEmpty(), 403, 'Seuls les administrateurs d’une page vérifiée peuvent publier une offre.');
 
         return Inertia::render('jobs/Form', [
+            'job' => null,
             'organizations' => $organizations->map(fn (Organization $o): array => Present::organization($o))->all(),
             'professions' => Profession::options(),
             'contractTypes' => ContractType::options(),
@@ -81,6 +82,90 @@ class JobController extends Controller
         $job = $organization->jobOffers()->create([...$data, 'user_id' => $user->id]);
 
         return redirect()->route('jobs.show', $job)->toast('Offre publiée.');
+    }
+
+    /**
+     * Applications the member sent and offers of the pages they administer.
+     */
+    public function mine(Request $request): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $applications = JobApplication::query()->where('user_id', $user->id)
+            ->with('jobOffer.organization')->latest()->get();
+
+        $offers = JobOffer::query()
+            ->whereIn('organization_id', $user->administeredOrganizations()->pluck('organizations.id'))
+            ->with('organization')->withCount('applications')->latest()->get();
+
+        return Inertia::render('jobs/Mine', [
+            'applications' => $applications->map(fn (JobApplication $a): array => [
+                'id' => $a->id,
+                'created_at' => $a->created_at->toIso8601String(),
+                'job' => Present::job($a->jobOffer),
+            ])->all(),
+            'offers' => $offers->map(fn (JobOffer $job): array => [
+                ...Present::job($job),
+                'applications_count' => (int) $job->getAttribute('applications_count'),
+            ])->all(),
+        ]);
+    }
+
+    public function edit(Request $request, JobOffer $job): Response
+    {
+        abort_unless($job->organization->isAdministeredBy($request->user()), 403);
+
+        return Inertia::render('jobs/Form', [
+            'job' => [
+                'id' => $job->id,
+                'organization_id' => $job->organization_id,
+                'title' => $job->title,
+                'contract_type' => $job->contract_type->value,
+                'profession' => $job->profession?->value,
+                'city' => $job->city,
+                'description' => $job->description,
+                'closes_on' => $job->closes_on?->toDateString(),
+            ],
+            'organizations' => [Present::organization($job->organization)],
+            'professions' => Profession::options(),
+            'contractTypes' => ContractType::options(),
+        ]);
+    }
+
+    public function update(Request $request, JobOffer $job): RedirectResponse
+    {
+        abort_unless($job->organization->isAdministeredBy($request->user()), 403);
+
+        $job->update($request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'contract_type' => ['required', Rule::enum(ContractType::class)],
+            'profession' => ['nullable', Rule::enum(Profession::class)],
+            'city' => ['nullable', 'string', 'max:120'],
+            'description' => ['required', 'string', 'max:8000'],
+            'closes_on' => ['nullable', 'date'],
+        ]));
+
+        return redirect()->route('jobs.show', $job)->toast('Offre mise à jour.');
+    }
+
+    public function reopen(Request $request, JobOffer $job): RedirectResponse
+    {
+        abort_unless($job->organization->isAdministeredBy($request->user()), 403);
+
+        $job->update([
+            'status' => JobOffer::OPEN,
+            'closes_on' => $job->closes_on?->endOfDay()->isPast() ? null : $job->closes_on,
+        ]);
+
+        return back()->toast('Offre rouverte.');
+    }
+
+    public function withdraw(Request $request, JobOffer $job): RedirectResponse
+    {
+        $job->applications()->where('user_id', $request->user()->id)->delete();
+
+        return back()->toast('Candidature retirée.');
     }
 
     public function show(Request $request, JobOffer $job): Response
@@ -124,6 +209,7 @@ class JobController extends Controller
         $user = $request->user();
 
         abort_unless($job->isOpen(), 422, 'Cette offre est clôturée.');
+        abort_if($job->organization->isAdministeredBy($user), 403, 'Vous administrez cette page.');
 
         $data = $request->validate(['message' => ['nullable', 'string', 'max:3000']]);
 

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $organization_id
  * @property string $body
  * @property string|null $image_path
+ * @property Carbon|null $edited_at
  * @property Carbon $created_at
  * @property-read User $author
  * @property-read Organization|null $organization
@@ -27,6 +28,11 @@ class Post extends Model
     use HasFactory;
 
     protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['edited_at' => 'datetime'];
+    }
 
     public function imageUrl(): ?string
     {

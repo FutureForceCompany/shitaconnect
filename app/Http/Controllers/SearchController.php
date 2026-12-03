@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Profession;
+use App\Models\JobOffer;
 use App\Models\Organization;
+use App\Models\Post;
 use App\Models\User;
+use App\Support\PostFeed;
 use App\Support\Present;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -43,7 +46,27 @@ class SearchController extends Controller
                 ->map(fn (Organization $o): array => Present::organization($o))->all();
         }
 
+        $jobs = [];
+        $posts = [];
+
+        if ($search !== '') {
+            $jobs = JobOffer::query()->open()->with('organization')
+                ->whereHas('organization', fn ($q) => $q->approved())
+                ->where(fn ($w) => $w
+                    ->whereRaw('lower(title) like ?', [$like])
+                    ->orWhereRaw('lower(city) like ?', [$like]))
+                ->latest()->limit(20)->get()
+                ->map(fn (JobOffer $job): array => Present::job($job))->all();
+
+            /** @var User $viewer */
+            $viewer = $request->user();
+            $posts = PostFeed::query($viewer)->whereRaw('lower(body) like ?', [$like])->limit(20)->get()
+                ->map(fn (Post $post): array => Present::post($post, $viewer))->all();
+        }
+
         return Inertia::render('search/Index', [
+            'jobs' => $jobs,
+            'posts' => $posts,
             'filters' => ['q' => trim((string) $request->query('q')), 'profession' => $profession?->value],
             'professions' => Profession::options(),
             'members' => $members,

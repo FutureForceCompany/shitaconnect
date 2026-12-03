@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Trash2 } from '@lucide/vue';
+import { Pencil, Trash2, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import NativeSelect from '@/components/connect/NativeSelect.vue';
@@ -14,6 +14,7 @@ import { monthYear } from '@/lib/format';
 import educationRoutes from '@/routes/educations';
 import experienceRoutes from '@/routes/experiences';
 import me from '@/routes/me';
+import skillRoutes from '@/routes/skills';
 import members from '@/routes/members';
 import type { Education, Experience, Option } from '@/types';
 
@@ -28,6 +29,7 @@ const props = defineProps<{
         avatar: string | null;
     };
     professions: Option[];
+    skills: { id: number; name: string }[];
     experiences: Experience[];
     educations: Education[];
 }>();
@@ -68,15 +70,44 @@ const experience = useForm({
     description: '',
 });
 const addingExperience = ref(false);
+// null = new entry, otherwise the id being edited.
+const experienceId = ref<number | null>(null);
 
-const saveExperience = () =>
-    experience.post(experienceRoutes.store().url, {
+const newExperience = () => {
+    experience.reset();
+    experienceId.value = null;
+    addingExperience.value = true;
+};
+
+const editExperience = (item: Experience) => {
+    experience.title = item.title;
+    experience.organization_name = item.organization_name;
+    experience.city = item.city ?? '';
+    experience.started_on = item.started_on;
+    experience.ended_on = item.ended_on ?? '';
+    experience.description = item.description ?? '';
+    experienceId.value = item.id;
+    addingExperience.value = true;
+};
+
+const saveExperience = () => {
+    const options = {
         preserveScroll: true,
         onSuccess: () => {
             experience.reset();
             addingExperience.value = false;
         },
-    });
+    };
+
+    if (experienceId.value) {
+        experience.put(
+            experienceRoutes.update(experienceId.value).url,
+            options,
+        );
+    } else {
+        experience.post(experienceRoutes.store().url, options);
+    }
+};
 
 const education = useForm({
     school: '',
@@ -86,15 +117,50 @@ const education = useForm({
     end_year: '',
 });
 const addingEducation = ref(false);
+const educationId = ref<number | null>(null);
 
-const saveEducation = () =>
-    education.post(educationRoutes.store().url, {
+const newEducation = () => {
+    education.reset();
+    educationId.value = null;
+    addingEducation.value = true;
+};
+
+const editEducation = (item: Education) => {
+    education.school = item.school;
+    education.degree = item.degree;
+    education.field = item.field ?? '';
+    education.start_year = item.start_year ? String(item.start_year) : '';
+    education.end_year = item.end_year ? String(item.end_year) : '';
+    educationId.value = item.id;
+    addingEducation.value = true;
+};
+
+const saveEducation = () => {
+    const options = {
         preserveScroll: true,
         onSuccess: () => {
             education.reset();
             addingEducation.value = false;
         },
+    };
+
+    if (educationId.value) {
+        education.put(educationRoutes.update(educationId.value).url, options);
+    } else {
+        education.post(educationRoutes.store().url, options);
+    }
+};
+
+const skill = useForm({ name: '' });
+
+const addSkill = () =>
+    skill.post(skillRoutes.store().url, {
+        preserveScroll: true,
+        onSuccess: () => skill.reset(),
     });
+
+const removeSkill = (id: number) =>
+    router.delete(skillRoutes.destroy(id).url, { preserveScroll: true });
 
 const destroy = (url: string) => {
     if (confirm('Supprimer cet élément ?')) {
@@ -206,13 +272,50 @@ const destroy = (url: string) => {
             </form>
         </Panel>
 
+        <Panel title="Compétences">
+            <ul v-if="skills.length" class="mb-4 flex flex-wrap gap-2">
+                <li
+                    v-for="item in skills"
+                    :key="item.id"
+                    class="flex items-center gap-1 rounded-full bg-brand-soft py-1 pr-1.5 pl-3 text-sm font-medium"
+                >
+                    {{ item.name }}
+                    <button
+                        type="button"
+                        class="rounded-full p-0.5 hover:bg-black/10"
+                        :aria-label="`Retirer ${item.name}`"
+                        @click="removeSkill(item.id)"
+                    >
+                        <X class="size-3.5" />
+                    </button>
+                </li>
+            </ul>
+            <form class="flex gap-2" @submit.prevent="addSkill">
+                <Input
+                    v-model="skill.name"
+                    required
+                    maxlength="60"
+                    placeholder="Ex. Échographie, Dermatoscopie, Gestion d’officine"
+                    aria-label="Nouvelle compétence"
+                />
+                <Button
+                    type="submit"
+                    variant="outline"
+                    :disabled="skill.processing"
+                >
+                    Ajouter
+                </Button>
+            </form>
+            <InputError :message="skill.errors.name" class="mt-2" />
+        </Panel>
+
         <Panel title="Expérience">
             <template #actions>
                 <Button
                     v-if="!addingExperience"
                     variant="outline"
                     size="sm"
-                    @click="addingExperience = true"
+                    @click="newExperience"
                 >
                     Ajouter
                 </Button>
@@ -222,7 +325,7 @@ const destroy = (url: string) => {
                 <li
                     v-for="item in experiences"
                     :key="item.id"
-                    class="flex items-start justify-between gap-3 py-3 first:pt-0"
+                    class="flex items-start gap-1 py-3 first:pt-0"
                 >
                     <div>
                         <p class="font-semibold">{{ item.title }}</p>
@@ -236,6 +339,15 @@ const destroy = (url: string) => {
                             }}
                         </p>
                     </div>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        class="ml-auto"
+                        aria-label="Modifier l’expérience"
+                        @click="editExperience(item)"
+                    >
+                        <Pencil class="size-4" />
+                    </Button>
                     <Button
                         variant="ghost"
                         size="icon"
@@ -307,7 +419,11 @@ const destroy = (url: string) => {
                 </div>
                 <div class="flex gap-2 sm:col-span-2">
                     <Button type="submit" :disabled="experience.processing">
-                        Ajouter l’expérience
+                        {{
+                            experienceId
+                                ? 'Enregistrer'
+                                : 'Ajouter l’expérience'
+                        }}
                     </Button>
                     <Button
                         type="button"
@@ -326,7 +442,7 @@ const destroy = (url: string) => {
                     v-if="!addingEducation"
                     variant="outline"
                     size="sm"
-                    @click="addingEducation = true"
+                    @click="newEducation"
                 >
                     Ajouter
                 </Button>
@@ -336,7 +452,7 @@ const destroy = (url: string) => {
                 <li
                     v-for="item in educations"
                     :key="item.id"
-                    class="flex items-start justify-between gap-3 py-3 first:pt-0"
+                    class="flex items-start gap-1 py-3 first:pt-0"
                 >
                     <div>
                         <p class="font-semibold">{{ item.school }}</p>
@@ -355,6 +471,15 @@ const destroy = (url: string) => {
                             }}
                         </p>
                     </div>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        class="ml-auto"
+                        aria-label="Modifier la formation"
+                        @click="editEducation(item)"
+                    >
+                        <Pencil class="size-4" />
+                    </Button>
                     <Button
                         variant="ghost"
                         size="icon"
@@ -423,7 +548,9 @@ const destroy = (url: string) => {
                 </div>
                 <div class="flex gap-2 sm:col-span-2">
                     <Button type="submit" :disabled="education.processing">
-                        Ajouter la formation
+                        {{
+                            educationId ? 'Enregistrer' : 'Ajouter la formation'
+                        }}
                     </Button>
                     <Button
                         type="button"

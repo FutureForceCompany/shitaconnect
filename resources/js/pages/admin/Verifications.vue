@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
 import { ShieldCheck } from '@lucide/vue';
+import AdminNav from '@/components/connect/AdminNav.vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import Panel from '@/components/connect/Panel.vue';
@@ -57,12 +58,13 @@ const rejectOrganization = (slug: string) => {
 
     <div class="mx-auto max-w-4xl space-y-4">
         <div>
-            <h1 class="text-xl font-bold">Vérifications</h1>
+            <h1 class="text-xl font-bold">Administration</h1>
             <p class="text-sm text-muted-foreground">
                 {{ counts.approved_members }} membres vérifiés ·
                 {{ counts.approved_organizations }} organismes validés
             </p>
         </div>
+        <AdminNav />
 
         <Panel :title="`Demandes d’adhésion (${members.length})`">
             <ul v-if="members.length" class="divide-y">

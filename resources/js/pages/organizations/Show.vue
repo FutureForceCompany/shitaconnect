@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Globe, MapPin, Pencil, Phone, Plus } from '@lucide/vue';
 import JobRow from '@/components/connect/JobRow.vue';
+import MemberRow from '@/components/connect/MemberRow.vue';
+import NativeSelect from '@/components/connect/NativeSelect.vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import Panel from '@/components/connect/Panel.vue';
 import PostCard from '@/components/connect/PostCard.vue';
 import PostComposer from '@/components/connect/PostComposer.vue';
+import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import jobRoutes from '@/routes/jobs';
 import routes from '@/routes/organizations';
-import type { Job, Organization, Post } from '@/types';
+import adminRoutes from '@/routes/organizations/admins';
+import type { Job, Member, Option, Organization, Post } from '@/types';
 
 const props = defineProps<{
     organization: Organization & {
@@ -20,6 +24,8 @@ const props = defineProps<{
         description: string | null;
     };
     isAdmin: boolean;
+    admins: Member[] | null;
+    candidates: Option[] | null;
     isFollowing: boolean;
     posts: Post[];
     jobs: Job[];
@@ -31,6 +37,23 @@ const follow = () =>
         {},
         { preserveScroll: true },
     );
+
+const adminForm = useForm({ user_id: '' });
+
+const addAdmin = () =>
+    adminForm.post(adminRoutes.store(props.organization.slug).url, {
+        preserveScroll: true,
+        onSuccess: () => adminForm.reset(),
+    });
+
+const removeAdmin = (member: Member) => {
+    if (confirm(`Retirer ${member.name} des administrateurs de la page ?`)) {
+        router.delete(
+            adminRoutes.destroy([props.organization.slug, member.id]).url,
+            { preserveScroll: true },
+        );
+    }
+};
 </script>
 
 <template>
@@ -152,6 +175,48 @@ const follow = () =>
             <p v-else class="text-sm text-muted-foreground">
                 Aucune offre ouverte.
             </p>
+        </Panel>
+
+        <Panel v-if="admins" title="Administrateurs de la page">
+            <ul class="space-y-4">
+                <li v-for="member in admins" :key="member.id">
+                    <MemberRow :member="member">
+                        <Button
+                            v-if="admins.length > 1"
+                            size="sm"
+                            variant="ghost"
+                            @click="removeAdmin(member)"
+                        >
+                            Retirer
+                        </Button>
+                    </MemberRow>
+                </li>
+            </ul>
+            <form
+                v-if="candidates?.length"
+                class="mt-4 flex gap-2 border-t pt-4"
+                @submit.prevent="addAdmin"
+            >
+                <NativeSelect
+                    v-model="adminForm.user_id"
+                    :options="candidates"
+                    placeholder="Ajouter une de vos relations…"
+                    aria-label="Nouvel administrateur"
+                    required
+                />
+                <Button
+                    type="submit"
+                    variant="outline"
+                    :disabled="adminForm.processing"
+                >
+                    Ajouter
+                </Button>
+            </form>
+            <p v-else class="mt-4 border-t pt-4 text-sm text-muted-foreground">
+                Pour ajouter un administrateur, il doit d’abord faire partie de
+                vos relations.
+            </p>
+            <InputError :message="adminForm.errors.user_id" class="mt-2" />
         </Panel>
 
         <PostComposer

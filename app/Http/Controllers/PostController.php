@@ -42,6 +42,17 @@ class PostController extends Controller
         return back()->toast('Publication partagée.');
     }
 
+    public function update(Request $request, Post $post): RedirectResponse
+    {
+        abort_unless($post->user_id === $request->user()->id, 403);
+
+        $data = $request->validate(['body' => ['required', 'string', 'max:5000']]);
+
+        $post->update(['body' => $data['body'], 'edited_at' => now()]);
+
+        return back()->toast('Publication modifiée.');
+    }
+
     public function destroy(Request $request, Post $post): RedirectResponse
     {
         abort_unless($post->user_id === $request->user()->id || $request->user()->is_admin, 403);

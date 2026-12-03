@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Profession;
 use App\Models\Education;
 use App\Models\Experience;
+use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +36,7 @@ class MyProfileController extends Controller
                 'avatar' => $user->avatar,
             ],
             'professions' => Profession::options(),
+            'skills' => $user->skills->map(fn (Skill $s): array => ['id' => $s->id, 'name' => $s->name])->all(),
             'experiences' => $user->experiences->map(fn (Experience $e): array => MemberController::experience($e))->all(),
             'educations' => $user->educations->map(fn (Education $e): array => MemberController::education($e))->all(),
         ]);
@@ -112,6 +114,28 @@ class MyProfileController extends Controller
         $education->delete();
 
         return back()->toast('Formation supprimée.');
+    }
+
+    public function storeSkill(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:60']]);
+
+        abort_if($user->skills()->count() >= 30, 422, 'Vous pouvez afficher 30 compétences au maximum.');
+
+        $user->skills()->firstOrCreate(['name' => trim($data['name'])]);
+
+        return back();
+    }
+
+    public function destroySkill(Request $request, Skill $skill): RedirectResponse
+    {
+        abort_unless($skill->user_id === $request->user()->id, 403);
+        $skill->delete();
+
+        return back();
     }
 
     /**

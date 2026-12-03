@@ -1,0 +1,167 @@
+# ShitaConnect — acteurs, cas d’usage et actions
+
+Ce document liste ce que chaque acteur peut faire dans l’application, et ce
+qui lui est refusé. Chaque action ci-dessous existe à l’écran et est couverte
+par les tests (`tests/Feature/Connect`).
+
+## Les cinq acteurs
+
+| Acteur                 | Qui                                                  | Accès                                  |
+| ---------------------- | ---------------------------------------------------- | -------------------------------------- |
+| Visiteur               | Non connecté                                         | Page d’accueil, inscription, connexion |
+| Membre en attente      | Inscrit, pas encore vérifié (ou refusé, ou suspendu) | Page d’attente uniquement              |
+| Membre vérifié         | Professionnel de santé validé par l’équipe Shita     | Tout le réseau                         |
+| Administrateur de page | Membre vérifié qui gère la page d’un organisme       | Réseau + gestion de sa page            |
+| Administrateur Shita   | Équipe de vérification et de modération              | Réseau + administration                |
+
+Règle de base : rien du réseau n’est public. Aucun profil, publication,
+organisme ou offre n’est visible sans compte vérifié.
+
+## 1. Visiteur
+
+| Action                         | Résultat                                                                                             |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Voir la page d’accueil         | Présentation, aucun contenu du réseau                                                                |
+| S’inscrire                     | Nom, e-mail, profession, spécialité, n° d’inscription à l’ordre (sauf étudiant), ville, mot de passe |
+| Confirmer son e-mail           | Lien reçu par e-mail                                                                                 |
+| Se connecter                   | E-mail + mot de passe, double authentification ou clé d’accès si activées                            |
+| Réinitialiser son mot de passe | Lien par e-mail                                                                                      |
+| Installer l’application        | Depuis le navigateur du téléphone ou de l’ordinateur (PWA)                                           |
+
+## 2. Membre en attente
+
+| Action                       | Résultat                                             |
+| ---------------------------- | ---------------------------------------------------- |
+| Suivre l’état de sa demande  | En cours, refusée (avec le motif) ou compte suspendu |
+| Corriger ses informations    | Profession, spécialité, n° d’inscription, ville      |
+| Renvoyer une demande refusée | La demande repart en file de vérification            |
+| Gérer son compte             | Mot de passe, sécurité, suppression du compte        |
+| Se déconnecter               |                                                      |
+
+Refusé : toute page du réseau (redirection vers la page d’attente). Un compte
+suspendu ne peut pas renvoyer sa demande lui-même.
+
+## 3. Membre vérifié
+
+### Profil
+
+| Action                       | Détail                                                   |
+| ---------------------------- | -------------------------------------------------------- |
+| Modifier son profil          | Photo, titre, à propos, spécialité, ville, téléphone     |
+| Gérer ses expériences        | Ajouter, modifier, supprimer                             |
+| Gérer ses formations         | Ajouter, modifier, supprimer                             |
+| Gérer ses compétences        | Ajouter, retirer (30 au maximum)                         |
+| Voir le profil d’un confrère | Parcours, compétences, publications, relations en commun |
+| Signaler un profil           | Faux profil, usurpation de titre, etc.                   |
+
+L’e-mail, le téléphone et le n° d’inscription ne sont jamais affichés aux
+autres membres.
+
+### Réseau
+
+| Action                                | Détail                                             |
+| ------------------------------------- | -------------------------------------------------- |
+| Inviter un confrère                   | Depuis son profil, la recherche ou les suggestions |
+| Accepter ou refuser une invitation    |                                                    |
+| Annuler une invitation envoyée        |                                                    |
+| Retirer une relation                  |                                                    |
+| Voir ses relations et les suggestions | Suggestions par profession et par ville            |
+
+### Fil d’actualité
+
+| Action                                                   | Détail                                                                     |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Publier                                                  | Texte, image facultative, en son nom ou au nom d’une page qu’il administre |
+| Modifier sa publication                                  | Mention « modifié » affichée                                               |
+| Supprimer sa publication                                 |                                                                            |
+| Aimer / ne plus aimer                                    |                                                                            |
+| Commenter, supprimer son commentaire                     |                                                                            |
+| Partager le lien d’une publication                       | Le lien ne s’ouvre que pour un membre vérifié                              |
+| Signaler une publication ou un commentaire               | Signalement confidentiel                                                   |
+| Basculer entre « Mon réseau » et « Toute la communauté » |                                                                            |
+
+### Organismes
+
+| Action                              | Détail                                  |
+| ----------------------------------- | --------------------------------------- |
+| Parcourir et filtrer les organismes | Par type, par nom ou par ville          |
+| Suivre / ne plus suivre une page    | Ses publications arrivent dans le fil   |
+| Demander la création d’une page     | Soumise à validation par l’équipe Shita |
+
+### Offres et remplacements
+
+| Action                          | Détail                             |
+| ------------------------------- | ---------------------------------- |
+| Parcourir et filtrer les offres | Profession, type de contrat, ville |
+| Postuler                        | Message facultatif, profil joint   |
+| Retirer sa candidature          |                                    |
+| Suivre ses candidatures         | Page « Mes candidatures »          |
+
+### Messagerie et notifications
+
+| Action                                      | Détail                                                                                        |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Écrire à une relation                       | Conversation privée à deux                                                                    |
+| Lire et répondre                            | Compteur de non-lus, actualisation automatique                                                |
+| Consulter ses notifications                 | Invitations, mentions J’aime, commentaires, candidatures, messages, décisions de vérification |
+| Marquer toutes les notifications comme lues |                                                                                               |
+
+Refusé : écrire à un membre qui n’est pas une relation.
+
+### Recherche
+
+Une seule recherche couvre les membres, les organismes, les offres et les
+publications, avec un filtre par profession.
+
+### Compte
+
+Modifier nom et e-mail, changer de mot de passe, activer la double
+authentification ou une clé d’accès, choisir le thème clair ou sombre,
+supprimer son compte.
+
+## 4. Administrateur de page
+
+En plus de tout ce que fait un membre vérifié :
+
+| Action                                | Détail                                               |
+| ------------------------------------- | ---------------------------------------------------- |
+| Modifier la page                      | Logo, description, adresse, site, téléphone          |
+| Publier au nom de la page             |                                                      |
+| Ajouter un administrateur             | Uniquement parmi ses relations                       |
+| Retirer un administrateur             | Jamais le dernier                                    |
+| Publier une offre                     | Seulement si la page est validée                     |
+| Modifier, clôturer, rouvrir une offre |                                                      |
+| Consulter les candidatures reçues     | Profil et message de chaque candidat                 |
+| Suivre les offres de ses pages        | Page « Mes candidatures » → offres de mes organismes |
+
+Refusé : postuler à l’offre de sa propre page ; voir les candidatures d’une
+autre page.
+
+## 5. Administrateur Shita
+
+| Action                                  | Détail                                                          |
+| --------------------------------------- | --------------------------------------------------------------- |
+| Valider une demande d’adhésion          | Après contrôle du n° d’inscription                              |
+| Refuser une demande                     | Motif obligatoire, communiqué au demandeur                      |
+| Valider ou refuser une page d’organisme |                                                                 |
+| Chercher un membre                      | Par nom, e-mail, n° d’inscription, statut                       |
+| Suspendre un membre                     | Motif obligatoire ; accès coupé immédiatement                   |
+| Rétablir l’accès                        | Membre suspendu ou refusé                                       |
+| Traiter un signalement                  | Classer sans suite, supprimer le contenu, ou suspendre l’auteur |
+
+Un administrateur ne peut pas être suspendu depuis l’interface. Le statut
+d’administrateur se donne en base de données, jamais depuis un formulaire.
+
+## Ce qui n’existe pas encore
+
+| Manque                                                                 | Conséquence aujourd’hui                                 |
+| ---------------------------------------------------------------------- | ------------------------------------------------------- |
+| Pièces justificatives à l’inscription (carte professionnelle, diplôme) | La vérification repose sur le n° d’inscription saisi    |
+| Bloquer un membre                                                      | Seuls le retrait de relation et le signalement existent |
+| Repartager une publication dans son fil                                | Seul le partage du lien existe                          |
+| Enregistrer une offre, alertes d’offres                                |                                                         |
+| Notifications push et par e-mail                                       | Les notifications se lisent dans l’application          |
+| Messagerie en temps réel, pièces jointes, groupes                      | Actualisation toutes les 8 secondes, texte seul         |
+| Mentions (@) et mots-dièse                                             |                                                         |
+| Arabe et anglais                                                       | Interface en français uniquement                        |
+| Connexion unique avec les autres services Shita                        | Compte ShitaConnect séparé                              |

@@ -1,15 +1,37 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Clock, ShieldX } from '@lucide/vue';
+import NativeSelect from '@/components/connect/NativeSelect.vue';
+import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { logout } from '@/routes';
+import { update } from '@/routes/pending';
+import type { Option } from '@/types';
 
-defineProps<{
+const props = defineProps<{
     status: 'pending' | 'rejected' | 'suspended' | 'approved';
     rejectionReason: string | null;
     profession: string;
     licenseNumber: string | null;
+    form: {
+        profession: string;
+        specialty: string | null;
+        license_number: string | null;
+        city: string | null;
+    };
+    professions: Option[];
 }>();
+
+const form = useForm({
+    profession: props.form.profession,
+    specialty: props.form.specialty ?? '',
+    license_number: props.form.license_number ?? '',
+    city: props.form.city ?? '',
+});
+
+const submit = () => form.patch(update().url, { preserveScroll: true });
 </script>
 
 <template>
@@ -59,6 +81,54 @@ defineProps<{
                 Shita.
             </p>
         </template>
+
+        <form
+            v-if="status !== 'suspended'"
+            class="mt-6 grid gap-4 border-t pt-6 text-left sm:grid-cols-2"
+            @submit.prevent="submit"
+        >
+            <p class="text-sm font-semibold sm:col-span-2">
+                {{
+                    status === 'rejected'
+                        ? 'Corriger mes informations et renvoyer ma demande'
+                        : 'Une erreur ? Corrigez vos informations'
+                }}
+            </p>
+            <div class="grid gap-2">
+                <Label for="profession">Profession</Label>
+                <NativeSelect
+                    id="profession"
+                    v-model="form.profession"
+                    :options="professions"
+                    required
+                />
+                <InputError :message="form.errors.profession" />
+            </div>
+            <div class="grid gap-2">
+                <Label for="specialty">Spécialité</Label>
+                <Input id="specialty" v-model="form.specialty" />
+                <InputError :message="form.errors.specialty" />
+            </div>
+            <div class="grid gap-2">
+                <Label for="license">N° d’inscription à l’ordre</Label>
+                <Input id="license" v-model="form.license_number" />
+                <InputError :message="form.errors.license_number" />
+            </div>
+            <div class="grid gap-2">
+                <Label for="city">Ville</Label>
+                <Input id="city" v-model="form.city" required />
+                <InputError :message="form.errors.city" />
+            </div>
+            <div class="sm:col-span-2">
+                <Button type="submit" :disabled="form.processing">
+                    {{
+                        status === 'rejected'
+                            ? 'Renvoyer ma demande'
+                            : 'Mettre à jour'
+                    }}
+                </Button>
+            </div>
+        </form>
 
         <Button variant="outline" class="mt-6" as-child>
             <Link :href="logout()" as="button">Se déconnecter</Link>

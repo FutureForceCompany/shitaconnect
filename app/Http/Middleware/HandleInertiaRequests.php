@@ -2,8 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\AccountStatus;
 use App\Models\Connection;
 use App\Models\Message;
+use App\Models\Organization;
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -53,7 +56,7 @@ class HandleInertiaRequests extends Middleware
     /**
      * Badges of the navigation bar.
      *
-     * @return array{notifications: int, messages: int, invitations: int}|null
+     * @return array{moderation: int, notifications: int, messages: int, invitations: int}|null
      */
     protected function counters(?User $user): ?array
     {
@@ -62,6 +65,11 @@ class HandleInertiaRequests extends Middleware
         }
 
         return [
+            'moderation' => $user->is_admin
+                ? Report::query()->where('status', Report::OPEN)->count()
+                    + User::query()->where('status', AccountStatus::Pending->value)->count()
+                    + Organization::query()->where('status', AccountStatus::Pending->value)->count()
+                : 0,
             'notifications' => $user->unreadNotifications()->count(),
             'messages' => Message::query()
                 ->whereNull('read_at')

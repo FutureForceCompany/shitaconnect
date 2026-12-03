@@ -2,6 +2,8 @@
 import { Head, router } from '@inertiajs/vue3';
 import { Search } from '@lucide/vue';
 import { reactive } from 'vue';
+import JobRow from '@/components/connect/JobRow.vue';
+import PostCard from '@/components/connect/PostCard.vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
 import MemberRow from '@/components/connect/MemberRow.vue';
 import NativeSelect from '@/components/connect/NativeSelect.vue';
@@ -10,13 +12,15 @@ import Panel from '@/components/connect/Panel.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import routes from '@/routes/search';
-import type { Member, Option, Organization } from '@/types';
+import type { Job, Member, Option, Organization, Post } from '@/types';
 
 const props = defineProps<{
     filters: { q: string; profession: string | null };
     professions: Option[];
     members: Member[];
     organizations: Organization[];
+    jobs: Job[];
+    posts: Post[];
 }>();
 
 const filters = reactive({
@@ -40,7 +44,7 @@ const apply = () => router.get(routes.index().url, filters);
                 <Input
                     v-model="filters.q"
                     type="search"
-                    placeholder="Nom, spécialité, ville…"
+                    placeholder="Nom, spécialité, ville, offre, mot-clé…"
                     aria-label="Rechercher"
                 />
                 <NativeSelect
@@ -76,8 +80,28 @@ const apply = () => router.get(routes.index().url, filters);
             </ul>
         </Panel>
 
+        <Panel v-if="jobs.length" :title="`Offres (${jobs.length})`">
+            <ul class="divide-y">
+                <li v-for="job in jobs" :key="job.id" class="py-3 first:pt-0">
+                    <JobRow :job="job" />
+                </li>
+            </ul>
+        </Panel>
+
+        <template v-if="posts.length">
+            <h2 class="px-1 pt-2 text-base font-semibold">
+                Publications ({{ posts.length }})
+            </h2>
+            <PostCard v-for="post in posts" :key="post.id" :post="post" />
+        </template>
+
         <div
-            v-if="!members.length && !organizations.length"
+            v-if="
+                !members.length &&
+                !organizations.length &&
+                !jobs.length &&
+                !posts.length
+            "
             class="rounded-xl border bg-card"
         >
             <EmptyState
@@ -85,7 +109,7 @@ const apply = () => router.get(routes.index().url, filters);
                 :title="
                     filters.q || filters.profession
                         ? 'Aucun résultat'
-                        : 'Recherchez un confrère ou un organisme'
+                        : 'Recherchez un confrère, un organisme ou une offre'
                 "
                 description="Seuls les professionnels vérifiés et les organismes validés apparaissent dans la recherche."
             />

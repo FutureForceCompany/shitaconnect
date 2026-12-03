@@ -115,6 +115,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * @return HasMany<Skill, $this>
+     */
+    public function skills(): HasMany
+    {
+        return $this->hasMany(Skill::class)->orderBy('name');
+    }
+
+    /**
      * @return HasMany<Post, $this>
      */
     public function posts(): HasMany

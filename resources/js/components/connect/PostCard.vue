@@ -1,9 +1,26 @@
 <script setup lang="ts">
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { Heart, MessageCircle, Trash2 } from '@lucide/vue';
+import {
+    Ellipsis,
+    Flag,
+    Heart,
+    Link2,
+    MessageCircle,
+    Pencil,
+    Trash2,
+} from '@lucide/vue';
+import { toast } from 'vue-sonner';
 import { ref } from 'vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
+import ReportDialog from '@/components/connect/ReportDialog.vue';
+import TextArea from '@/components/connect/TextArea.vue';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { timeAgo } from '@/lib/format';
 import comments from '@/routes/comments';
 import members from '@/routes/members';
@@ -30,6 +47,47 @@ const remove = () => {
         router.delete(posts.destroy(props.post.id).url, {
             preserveScroll: true,
         });
+    }
+};
+
+const editing = ref(false);
+const editForm = useForm({ body: props.post.body });
+
+const startEditing = () => {
+    editForm.body = props.post.body;
+    editing.value = true;
+};
+
+const saveEdit = () =>
+    editForm.patch(posts.update(props.post.id).url, {
+        preserveScroll: true,
+        onSuccess: () => (editing.value = false),
+    });
+
+const reporting = ref(false);
+const reportTarget = ref<{ type: 'post' | 'comment'; id: number }>({
+    type: 'post',
+    id: props.post.id,
+});
+
+const report = (type: 'post' | 'comment', id: number) => {
+    reportTarget.value = { type, id };
+    reporting.value = true;
+};
+
+// The link only works for verified members: sharing it never exposes the post.
+const share = async () => {
+    const url = window.location.origin + posts.show(props.post.id).url;
+
+    try {
+        if (navigator.share) {
+            await navigator.share({ title: 'ShitaConnect', url });
+        } else {
+            await navigator.clipboard.writeText(url);
+            toast.success('Lien copié.');
+        }
+    } catch {
+        // Share sheet dismissed: nothing to do.
     }
 };
 
@@ -87,21 +145,75 @@ const removeComment = (id: number) =>
                 >
                     {{ timeAgo(post.created_at) }}
                 </Link>
+                <span v-if="post.edited" class="text-xs text-muted-foreground">
+                    · modifié
+                </span>
             </div>
 
-            <Button
-                v-if="post.can_delete"
-                variant="ghost"
-                size="icon"
-                class="size-8 text-muted-foreground"
-                aria-label="Supprimer la publication"
-                @click="remove"
-            >
-                <Trash2 class="size-4" />
-            </Button>
+            <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        class="size-8 text-muted-foreground"
+                        aria-label="Actions sur la publication"
+                    >
+                        <Ellipsis class="size-4" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                        v-if="post.can_edit"
+                        @select="startEditing"
+                    >
+                        <Pencil class="size-4" /> Modifier
+                    </DropdownMenuItem>
+                    <DropdownMenuItem @select="share">
+                        <Link2 class="size-4" /> Partager le lien
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                        v-if="!post.can_edit"
+                        @select="report('post', post.id)"
+                    >
+                        <Flag class="size-4" /> Signaler
+                    </DropdownMenuItem>
+                    <DropdownMenuItem v-if="post.can_delete" @select="remove">
+                        <Trash2 class="size-4" /> Supprimer
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
         </header>
 
-        <p class="px-4 pb-3 text-[15px] leading-relaxed whitespace-pre-line">
+        <form
+            v-if="editing"
+            class="space-y-2 px-4 pb-3"
+            @submit.prevent="saveEdit"
+        >
+            <TextArea
+                v-model="editForm.body"
+                rows="4"
+                required
+                maxlength="5000"
+                aria-label="Modifier la publication"
+            />
+            <div class="flex gap-2">
+                <Button type="submit" size="sm" :disabled="editForm.processing">
+                    Enregistrer
+                </Button>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    @click="editing = false"
+                >
+                    Annuler
+                </Button>
+            </div>
+        </form>
+        <p
+            v-else
+            class="px-4 pb-3 text-[15px] leading-relaxed whitespace-pre-line"
+        >
             {{ post.body }}
         </p>
 
@@ -173,6 +285,14 @@ const removeComment = (id: number) =>
                     >
                         Supprimer
                     </button>
+                    <button
+                        v-else
+                        type="button"
+                        class="mt-1 text-xs text-muted-foreground hover:underline"
+                        @click="report('comment', item.id)"
+                    >
+                        Signaler
+                    </button>
                 </div>
             </div>
 
@@ -191,5 +311,10 @@ const removeComment = (id: number) =>
                 </Button>
             </form>
         </div>
+        <ReportDialog
+            v-model:open="reporting"
+            :target-type="reportTarget.type"
+            :target-id="reportTarget.id"
+        />
     </article>
 </template>

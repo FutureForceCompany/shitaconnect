@@ -97,7 +97,14 @@ class OrganizationController extends Controller
                 'phone' => $organization->phone,
                 'description' => $organization->description,
             ],
-            'isAdmin' => $organization->isAdministeredBy($user),
+            'isAdmin' => $isAdmin = $organization->isAdministeredBy($user),
+            // Page management is only sent to the page administrators.
+            'admins' => $isAdmin ? $organization->admins->map(fn (User $u): array => Present::member($u))->all() : null,
+            'candidates' => $isAdmin
+                ? User::query()->approved()->whereIn('id', $user->connectionIds())
+                    ->whereNotIn('id', $organization->admins->pluck('id'))->orderBy('name')->get()
+                    ->map(fn (User $u): array => ['value' => (string) $u->id, 'label' => $u->name])->all()
+                : null,
             'isFollowing' => $organization->followers()->whereKey($user->id)->exists(),
             'posts' => $posts->map(fn (Post $post): array => Present::post($post, $user))->all(),
             'jobs' => $organization->jobOffers()->open()->with('organization')->latest()->get()
@@ -150,6 +157,38 @@ class OrganizationController extends Controller
         $organization->followers()->toggle($request->user()->id);
 
         return back();
+    }
+
+    /**
+     * A page administrator shares the page with one of their connections.
+     */
+    public function addAdmin(Request $request, Organization $organization): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_unless($organization->isAdministeredBy($user), 403);
+
+        $data = $request->validate(['user_id' => ['required', 'integer']]);
+        $member = User::query()->approved()->findOrFail((int) $data['user_id']);
+
+        abort_unless($user->isConnectedTo($member), 403, 'Vous ne pouvez ajouter qu’une de vos relations.');
+
+        $organization->admins()->syncWithoutDetaching([$member->id]);
+
+        return back()->toast("{$member->name} administre maintenant la page.");
+    }
+
+    public function removeAdmin(Request $request, Organization $organization, User $user): RedirectResponse
+    {
+        abort_unless($organization->isAdministeredBy($request->user()), 403);
+        abort_if($organization->admins()->count() <= 1, 422, 'Une page doit garder au moins un administrateur.');
+
+        $organization->admins()->detach($user->id);
+
+        return $user->is($request->user())
+            ? redirect()->route('organizations.show', $organization)
+            : back();
     }
 
     /**

@@ -11,29 +11,47 @@ import routes from '@/routes/jobs';
 import type { Option, Organization } from '@/types';
 
 const props = defineProps<{
+    job: {
+        id: number;
+        organization_id: number;
+        title: string;
+        contract_type: string;
+        profession: string | null;
+        city: string | null;
+        description: string;
+        closes_on: string | null;
+    } | null;
     organizations: Organization[];
     professions: Option[];
     contractTypes: Option[];
 }>();
 
 const form = useForm({
-    organization_id: props.organizations[0]?.id ?? '',
-    title: '',
-    contract_type: '',
-    profession: '',
-    city: props.organizations[0]?.city ?? '',
-    description: '',
-    closes_on: '',
+    organization_id:
+        props.job?.organization_id ?? props.organizations[0]?.id ?? '',
+    title: props.job?.title ?? '',
+    contract_type: props.job?.contract_type ?? '',
+    profession: props.job?.profession ?? '',
+    city: props.job
+        ? (props.job.city ?? '')
+        : (props.organizations[0]?.city ?? ''),
+    description: props.job?.description ?? '',
+    closes_on: props.job?.closes_on ?? '',
 });
 
-const submit = () => form.post(routes.store().url);
+const heading = props.job ? 'Modifier l’offre' : 'Publier une offre';
+
+const submit = () =>
+    props.job
+        ? form.put(routes.update(props.job.id).url)
+        : form.post(routes.store().url);
 </script>
 
 <template>
-    <Head title="Publier une offre" />
+    <Head :title="heading" />
 
     <div class="mx-auto max-w-2xl">
-        <Panel title="Publier une offre">
+        <Panel :title="heading">
             <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submit">
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="organization">Organisme</Label>
@@ -46,6 +64,7 @@ const submit = () => form.post(routes.store().url);
                                 label: organization.name,
                             }))
                         "
+                        :disabled="!!job"
                         required
                     />
                     <InputError :message="form.errors.organization_id" />
@@ -98,10 +117,14 @@ const submit = () => form.post(routes.store().url);
                 </div>
                 <div class="flex gap-2 sm:col-span-2">
                     <Button type="submit" :disabled="form.processing">
-                        Publier
+                        {{ job ? 'Enregistrer' : 'Publier' }}
                     </Button>
                     <Button variant="ghost" as-child>
-                        <Link :href="routes.index()">Annuler</Link>
+                        <Link
+                            :href="job ? routes.show(job.id) : routes.index()"
+                        >
+                            Annuler
+                        </Link>
                     </Button>
                 </div>
             </form>

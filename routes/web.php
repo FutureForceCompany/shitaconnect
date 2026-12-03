@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\MemberAdminController;
+use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\JobController;
@@ -12,6 +14,7 @@ use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PendingController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostShowController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,7 +22,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn () => auth()->check() ? redirect()->route('feed') : inertia('Welcome'))->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('pending', PendingController::class)->name('pending');
+    Route::get('pending', [PendingController::class, 'show'])->name('pending');
+    Route::patch('pending', [PendingController::class, 'update'])->name('pending.update');
 });
 
 Route::middleware(['auth', 'verified', 'approved'])->group(function () {
@@ -32,9 +36,11 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         Route::post('connections/{user}', [NetworkController::class, 'store'])->name('connections.store');
         Route::post('messages/{conversation}', [MessageController::class, 'store'])->name('messages.store');
         Route::post('jobs/{job}/apply', [JobController::class, 'apply'])->name('jobs.apply');
+        Route::post('reports', [ReportController::class, 'store'])->name('reports.store');
     });
 
     Route::get('posts/{post}', PostShowController::class)->whereNumber('post')->name('posts.show');
+    Route::patch('posts/{post}', [PostController::class, 'update'])->name('posts.update');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
     Route::delete('comments/{comment}', [PostController::class, 'destroyComment'])->name('comments.destroy');
 
@@ -49,6 +55,9 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::put('me/educations/{education}', [MyProfileController::class, 'updateEducation'])->name('educations.update');
     Route::delete('me/educations/{education}', [MyProfileController::class, 'destroyEducation'])->name('educations.destroy');
 
+    Route::post('me/skills', [MyProfileController::class, 'storeSkill'])->name('skills.store');
+    Route::delete('me/skills/{skill}', [MyProfileController::class, 'destroySkill'])->name('skills.destroy');
+
     Route::get('network', [NetworkController::class, 'index'])->name('network.index');
     Route::patch('connections/{connection}/accept', [NetworkController::class, 'accept'])->name('connections.accept');
     Route::delete('connections/{connection}', [NetworkController::class, 'destroy'])->name('connections.destroy');
@@ -61,11 +70,19 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::post('organizations/{organization}', [OrganizationController::class, 'update'])->name('organizations.update');
     Route::post('organizations/{organization}/follow', [OrganizationController::class, 'follow'])->name('organizations.follow');
 
+    Route::post('organizations/{organization}/admins', [OrganizationController::class, 'addAdmin'])->name('organizations.admins.store');
+    Route::delete('organizations/{organization}/admins/{user}', [OrganizationController::class, 'removeAdmin'])->name('organizations.admins.destroy');
+
     Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
+    Route::get('jobs/mine', [JobController::class, 'mine'])->name('jobs.mine');
     Route::get('jobs/create', [JobController::class, 'create'])->name('jobs.create');
     Route::post('jobs', [JobController::class, 'store'])->name('jobs.store');
     Route::get('jobs/{job}', [JobController::class, 'show'])->name('jobs.show');
+    Route::get('jobs/{job}/edit', [JobController::class, 'edit'])->name('jobs.edit');
+    Route::put('jobs/{job}', [JobController::class, 'update'])->name('jobs.update');
     Route::patch('jobs/{job}/close', [JobController::class, 'close'])->name('jobs.close');
+    Route::patch('jobs/{job}/reopen', [JobController::class, 'reopen'])->name('jobs.reopen');
+    Route::delete('jobs/{job}/application', [JobController::class, 'withdraw'])->name('jobs.withdraw');
 
     Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('messages/{conversation}', [MessageController::class, 'show'])->name('messages.show');
@@ -82,6 +99,11 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         Route::patch('members/{user}/reject', [VerificationController::class, 'rejectMember'])->name('members.reject');
         Route::patch('organizations/{organization}/approve', [VerificationController::class, 'approveOrganization'])->name('organizations.approve');
         Route::patch('organizations/{organization}/reject', [VerificationController::class, 'rejectOrganization'])->name('organizations.reject');
+        Route::get('members', [MemberAdminController::class, 'index'])->name('members.index');
+        Route::patch('members/{user}/suspend', [MemberAdminController::class, 'suspend'])->name('members.suspend');
+        Route::patch('members/{user}/reinstate', [MemberAdminController::class, 'reinstate'])->name('members.reinstate');
+        Route::get('reports', [ModerationController::class, 'index'])->name('reports.index');
+        Route::patch('reports/{report}', [ModerationController::class, 'resolve'])->name('reports.resolve');
     });
 });
 

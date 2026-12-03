@@ -37,6 +37,8 @@ export type Post = {
     likes_count: number;
     comments_count: number;
     liked: boolean;
+    edited: boolean;
+    can_edit: boolean;
     can_delete: boolean;
     comments: PostComment[];
 };
@@ -76,6 +78,8 @@ export type Education = {
 export type Option = { value: string; label: string };
 
 export type Counters = {
+    /** Admins only: open reports + pending verifications. */
+    moderation: number;
     notifications: number;
     messages: number;
     invitations: number;

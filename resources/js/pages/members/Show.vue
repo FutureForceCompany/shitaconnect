@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import ReportDialog from '@/components/connect/ReportDialog.vue';
 import {
     BriefcaseBusiness,
     GraduationCap,
@@ -24,7 +26,9 @@ const props = defineProps<{
         bio: string | null;
         member_since: string | null;
         connections_count: number;
+        mutual_count: number;
     };
+    skills: string[];
     experiences: Experience[];
     educations: Education[];
     posts: Post[];
@@ -57,6 +61,8 @@ const remove = (question: string) => {
         });
     }
 };
+
+const reporting = ref(false);
 
 const message = () => router.post(messages.start(props.member.id).url);
 </script>
@@ -102,6 +108,9 @@ const message = () => router.post(messages.start(props.member.id).url);
                                 {{ member.connections_count }} relation{{
                                     member.connections_count > 1 ? 's' : ''
                                 }}
+                            </span>
+                            <span v-if="member.mutual_count">
+                                {{ member.mutual_count }} en commun
                             </span>
                         </p>
                     </div>
@@ -154,10 +163,29 @@ const message = () => router.post(messages.start(props.member.id).url);
             </div>
         </section>
 
+        <ReportDialog
+            v-if="!isSelf"
+            v-model:open="reporting"
+            target-type="member"
+            :target-id="member.id"
+        />
+
         <Panel v-if="member.bio" title="À propos">
             <p class="text-[15px] leading-relaxed whitespace-pre-line">
                 {{ member.bio }}
             </p>
+        </Panel>
+
+        <Panel v-if="skills.length" title="Compétences">
+            <ul class="flex flex-wrap gap-2">
+                <li
+                    v-for="skill in skills"
+                    :key="skill"
+                    class="rounded-full bg-brand-soft px-3 py-1 text-sm font-medium"
+                >
+                    {{ skill }}
+                </li>
+            </ul>
         </Panel>
 
         <Panel v-if="experiences.length" title="Expérience">
@@ -231,6 +259,16 @@ const message = () => router.post(messages.start(props.member.id).url);
                 </li>
             </ul>
         </Panel>
+
+        <p v-if="!isSelf" class="px-1 text-right">
+            <button
+                type="button"
+                class="text-xs text-muted-foreground hover:underline"
+                @click="reporting = true"
+            >
+                Signaler ce profil
+            </button>
+        </p>
 
         <h2 v-if="posts.length" class="px-1 pt-2 text-base font-semibold">
             Publications récentes

@@ -65,6 +65,8 @@ class Present
             'likes_count' => (int) ($post->likers_count ?? 0),
             'comments_count' => (int) ($post->comments_count ?? 0),
             'liked' => (bool) ($post->liked_by_viewer ?? false),
+            'edited' => $post->edited_at !== null,
+            'can_edit' => $post->user_id === $viewer->id,
             'can_delete' => $post->user_id === $viewer->id || $viewer->is_admin,
             'comments' => $post->comments->map(fn (Comment $comment): array => [
                 'id' => $comment->id,

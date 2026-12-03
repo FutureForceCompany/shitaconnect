@@ -38,6 +38,16 @@ const close = () => {
         router.patch(routes.close(props.job.id).url);
     }
 };
+
+const reopen = () => router.patch(routes.reopen(props.job.id).url);
+
+const withdraw = () => {
+    if (confirm('Retirer votre candidature ?')) {
+        router.delete(routes.withdraw(props.job.id).url, {
+            preserveScroll: true,
+        });
+    }
+};
 </script>
 
 <template>
@@ -97,21 +107,34 @@ const close = () => {
                 {{ job.description }}
             </p>
 
-            <div v-if="isAdmin && job.is_open" class="mt-5 border-t pt-4">
-                <Button variant="outline" @click="close">
+            <div v-if="isAdmin" class="mt-5 flex flex-wrap gap-2 border-t pt-4">
+                <Button variant="outline" as-child>
+                    <Link :href="routes.edit(job.id)">Modifier</Link>
+                </Button>
+                <Button v-if="job.is_open" variant="outline" @click="close">
                     Clôturer l’offre
+                </Button>
+                <Button v-else variant="outline" @click="reopen">
+                    Rouvrir l’offre
                 </Button>
             </div>
         </Panel>
 
         <Panel v-if="!isAdmin" title="Postuler">
-            <p
-                v-if="hasApplied"
-                class="flex items-center gap-2 text-sm font-medium"
-            >
-                <CircleCheck class="size-5 text-green-600" />
-                Votre candidature a été transmise à l’organisme.
-            </p>
+            <div v-if="hasApplied" class="flex flex-wrap items-center gap-3">
+                <p class="flex items-center gap-2 text-sm font-medium">
+                    <CircleCheck class="size-5 text-green-600" />
+                    Votre candidature a été transmise à l’organisme.
+                </p>
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    class="ml-auto"
+                    @click="withdraw"
+                >
+                    Retirer ma candidature
+                </Button>
+            </div>
             <p v-else-if="!job.is_open" class="text-sm text-muted-foreground">
                 Cette offre n’accepte plus de candidatures.
             </p>
