@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Comment;
+use App\Models\Event;
+use App\Models\Group;
 use App\Models\JobOffer;
 use App\Models\Organization;
 use App\Models\Post;
@@ -62,6 +64,7 @@ class Present
             'created_at' => $post->created_at->toIso8601String(),
             'author' => self::member($post->author),
             'organization' => $post->organization ? self::organization($post->organization) : null,
+            'group' => $post->group ? ['slug' => $post->group->slug, 'name' => $post->group->name] : null,
             'likes_count' => (int) ($post->likers_count ?? 0),
             'comments_count' => (int) ($post->comments_count ?? 0),
             'reposts_count' => (int) ($post->reposts_count ?? 0),
@@ -72,13 +75,68 @@ class Present
             'edited' => $post->edited_at !== null,
             'can_edit' => $post->user_id === $viewer->id,
             'can_delete' => $post->user_id === $viewer->id || $viewer->is_admin,
-            'comments' => $post->comments->map(fn (Comment $comment): array => [
-                'id' => $comment->id,
-                'body' => $comment->body,
-                'created_at' => $comment->created_at->toIso8601String(),
-                'author' => self::member($comment->author),
-                'can_delete' => $comment->user_id === $viewer->id || $viewer->is_admin,
-            ])->all(),
+            'comments' => $post->comments->whereNull('parent_id')
+                ->map(fn (Comment $comment): array => [
+                    ...self::comment($comment, $viewer),
+                    'replies' => $post->comments->where('parent_id', $comment->id)
+                        ->map(fn (Comment $reply): array => self::comment($reply, $viewer))->values()->all(),
+                ])->values()->all(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function comment(Comment $comment, User $viewer): array
+    {
+        return [
+            'id' => $comment->id,
+            'body' => $comment->body,
+            'created_at' => $comment->created_at->toIso8601String(),
+            'author' => self::member($comment->author),
+            'likes_count' => (int) ($comment->likers_count ?? 0),
+            'liked' => (bool) ($comment->liked_by_viewer ?? false),
+            'can_delete' => $comment->user_id === $viewer->id || $viewer->is_admin,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function group(Group $group): array
+    {
+        return [
+            'id' => $group->id,
+            'slug' => $group->slug,
+            'name' => $group->name,
+            'description' => $group->description,
+            'visibility' => $group->visibility,
+            'members_count' => (int) ($group->members_count ?? 0),
+        ];
+    }
+
+    /**
+     * Expects organizer, organization and group loaded, plus attendees_count.
+     *
+     * @return array<string, mixed>
+     */
+    public static function event(Event $event): array
+    {
+        return [
+            'id' => $event->id,
+            'title' => $event->title,
+            'description' => $event->description,
+            'format' => $event->format,
+            'location' => $event->location,
+            'city' => $event->city,
+            'starts_at' => $event->starts_at->toIso8601String(),
+            'ends_at' => $event->ends_at?->toIso8601String(),
+            'cancelled' => $event->cancelled_at !== null,
+            'past' => $event->isPast(),
+            'attendees_count' => (int) ($event->attendees_count ?? 0),
+            'organizer' => self::member($event->organizer),
+            'organization' => $event->organization ? self::organization($event->organization) : null,
+            'group' => $event->group ? ['slug' => $event->group->slug, 'name' => $event->group->name] : null,
         ];
     }
 

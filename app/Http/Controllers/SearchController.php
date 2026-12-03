@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Profession;
+use App\Models\Event;
+use App\Models\Group;
 use App\Models\JobOffer;
 use App\Models\Organization;
 use App\Models\Post;
@@ -64,7 +66,25 @@ class SearchController extends Controller
                 ->map(fn (Post $post): array => Present::post($post, $viewer))->all();
         }
 
+        $groups = [];
+        $events = [];
+
+        if ($search !== '') {
+            $groups = Group::query()->withCount('members')
+                ->where(fn ($w) => $w->whereRaw('lower(name) like ?', [$like])->orWhereRaw('lower(description) like ?', [$like]))
+                ->orderBy('name')->limit(20)->get()
+                ->map(fn (Group $g): array => Present::group($g))->all();
+
+            $events = Event::query()->visibleTo($viewer)->upcoming()->with(['organizer', 'organization', 'group'])
+                ->withCount('attendees')
+                ->where(fn ($w) => $w->whereRaw('lower(title) like ?', [$like])->orWhereRaw('lower(city) like ?', [$like]))
+                ->orderBy('starts_at')->limit(20)->get()
+                ->map(fn (Event $e): array => Present::event($e))->all();
+        }
+
         return Inertia::render('search/Index', [
+            'groups' => $groups,
+            'events' => $events,
             'jobs' => $jobs,
             'posts' => $posts,
             'filters' => ['q' => trim((string) $request->query('q')), 'profession' => $profession?->value],

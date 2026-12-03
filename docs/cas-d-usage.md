@@ -81,7 +81,9 @@ autres membres.
 | Republier                                                | Dans son fil, avec un commentaire facultatif ; l’original reste crédité    |
 | Enregistrer une publication                              | Liste privée « Éléments enregistrés »                                      |
 | Utiliser des mots-dièse                                  | `#vaccination` devient un lien vers toutes les publications du sujet       |
-| Commenter, supprimer son commentaire                     |                                                                            |
+| Commenter, supprimer son commentaire                     | Supprimer un commentaire retire aussi ses réponses                         |
+| Répondre à un commentaire                                | Un seul niveau : répondre à une réponse prolonge le même fil               |
+| Aimer un commentaire ou une réponse                      |                                                                            |
 | Partager le lien d’une publication                       | Le lien ne s’ouvre que pour un membre vérifié                              |
 | Signaler une publication ou un commentaire               | Signalement confidentiel                                                   |
 | Basculer entre « Mon réseau » et « Toute la communauté » |                                                                            |
@@ -98,6 +100,39 @@ offres récentes. Sur téléphone, seuls le fil et la barre d’onglets s’affi
 | Parcourir et filtrer les organismes | Par type, par nom ou par ville          |
 | Suivre / ne plus suivre une page    | Ses publications arrivent dans le fil   |
 | Demander la création d’une page     | Soumise à validation par l’équipe Shita |
+
+### Groupes
+
+| Action                                          | Détail                                                                      |
+| ----------------------------------------------- | --------------------------------------------------------------------------- |
+| Parcourir et rechercher les groupes             | Nom, description, nombre de membres                                         |
+| Créer un groupe                                 | Ouvert (entrée immédiate) ou sur demande (validation par un administrateur) |
+| Rejoindre un groupe, ou demander à le rejoindre | La demande peut être annulée                                                |
+| Publier, réagir et commenter dans un groupe     | Les publications apparaissent aussi dans le fil des membres du groupe       |
+| Créer un événement réservé au groupe            |                                                                             |
+| Quitter un groupe                               | Le dernier membre qui part ferme le groupe                                  |
+
+Ce qui se dit dans un groupe y reste : ses publications, sa liste de membres et
+ses événements ne sont jamais visibles d’un non-membre (fil, sujets, profils,
+recherche, lien direct), et une publication de groupe ne peut pas être
+republiée.
+
+L’administrateur d’un groupe peut en plus : modifier le groupe et ses règles,
+accepter ou refuser les demandes, retirer un membre, nommer ou retirer un
+administrateur, supprimer le groupe. Un groupe garde toujours au moins un
+administrateur.
+
+### Événements
+
+| Action                               | Détail                                                                                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Parcourir les événements             | À venir, mes événements, passés ; filtre par ville                                                                                       |
+| Créer un événement                   | En présentiel (lieu obligatoire) ou en ligne (lien obligatoire) ; en son nom, au nom d’une page qu’il administre, ou réservé à un groupe |
+| Participer, annuler sa participation | L’organisateur est prévenu                                                                                                               |
+| Voir les participants                |                                                                                                                                          |
+| Modifier ou annuler son événement    | L’annulation prévient les participants et est définitive                                                                                 |
+
+Le lien de connexion d’un événement en ligne n’est transmis qu’aux inscrits.
 
 ### Offres et remplacements
 
@@ -166,17 +201,16 @@ d’administrateur se donne en base de données, jamais depuis un formulaire.
 
 ## Ce qui n’existe pas encore
 
-| Manque                                                                                  | Conséquence aujourd’hui                                 |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Pièces justificatives à l’inscription (carte professionnelle, diplôme)                  | La vérification repose sur le n° d’inscription saisi    |
-| Bloquer un membre                                                                       | Seuls le retrait de relation et le signalement existent |
-| Photo de couverture, recommandations écrites, section « Sélection » du profil           |                                                         |
-| Groupes, événements, articles longs, sondages, vidéos et documents dans une publication | Texte et une image uniquement                           |
-| Réponses aux commentaires, réactions sur un commentaire                                 | Commentaires à un seul niveau                           |
-| Abonnés d’un membre (suivre sans être en relation)                                      | Seules les relations existent                           |
-| Alertes d’offres                                                                        |                                                         |
-| Notifications push et par e-mail                                                        | Les notifications se lisent dans l’application          |
-| Messagerie en temps réel, pièces jointes, groupes                                       | Actualisation toutes les 8 secondes, texte seul         |
-| Mentions (@) et mots-dièse                                                              |                                                         |
-| Arabe et anglais                                                                        | Interface en français uniquement                        |
-| Connexion unique avec les autres services Shita                                         | Compte ShitaConnect séparé                              |
+| Manque                                                                        | Conséquence aujourd’hui                                 |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Pièces justificatives à l’inscription (carte professionnelle, diplôme)        | La vérification repose sur le n° d’inscription saisi    |
+| Bloquer un membre                                                             | Seuls le retrait de relation et le signalement existent |
+| Photo de couverture, recommandations écrites, section « Sélection » du profil |                                                         |
+| Articles longs, sondages, vidéos et documents dans une publication            | Texte et une image uniquement                           |
+| Abonnés d’un membre (suivre sans être en relation)                            | Seules les relations existent                           |
+| Alertes d’offres                                                              |                                                         |
+| Notifications push et par e-mail                                              | Les notifications se lisent dans l’application          |
+| Messagerie en temps réel, pièces jointes, groupes                             | Actualisation toutes les 8 secondes, texte seul         |
+| Mentions (@) et mots-dièse                                                    |                                                         |
+| Arabe et anglais                                                              | Interface en français uniquement                        |
+| Connexion unique avec les autres services Shita                               | Compte ShitaConnect séparé                              |

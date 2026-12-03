@@ -1,8 +1,16 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { Bookmark, BriefcaseBusiness, Building2 } from '@lucide/vue';
+import {
+    Bookmark,
+    BriefcaseBusiness,
+    Building2,
+    CalendarDays,
+    UsersRound,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
+import events from '@/routes/events';
+import groups from '@/routes/groups';
 import jobs from '@/routes/jobs';
 import me from '@/routes/me';
 import members from '@/routes/members';
@@ -88,6 +96,20 @@ const user = computed(() => usePage().props.auth.user);
                 <span class="ml-auto text-xs text-muted-foreground">
                     {{ stats.saved || '' }}
                 </span>
+            </Link>
+            <Link
+                :href="groups.index()"
+                class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+            >
+                <UsersRound class="size-4 text-muted-foreground" />
+                Groupes
+            </Link>
+            <Link
+                :href="events.index()"
+                class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+            >
+                <CalendarDays class="size-4 text-muted-foreground" />
+                Événements
             </Link>
             <Link
                 :href="jobs.mine()"

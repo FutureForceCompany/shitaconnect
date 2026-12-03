@@ -14,6 +14,9 @@ const props = defineProps<{
     postAs?: Organization[];
     /** Force publishing as this page (organisation page). */
     organizationId?: number;
+    /** Publish inside this group. */
+    groupId?: number;
+    placeholder?: string;
 }>();
 
 const user = computed(() => usePage().props.auth.user);
@@ -23,10 +26,12 @@ const form = useForm<{
     body: string;
     image: File | null;
     organization_id: number | string;
+    group_id: number | string;
 }>({
     body: '',
     image: null,
     organization_id: props.organizationId ?? '',
+    group_id: props.groupId ?? '',
 });
 
 const pickImage = (event: Event) => {
@@ -65,7 +70,10 @@ const submit = () =>
                     required
                     maxlength="5000"
                     rows="3"
-                    placeholder="Partagez une actualité, un cas, une question avec vos confrères…"
+                    :placeholder="
+                        placeholder ??
+                        'Partagez une actualité, un cas, une question avec vos confrères…'
+                    "
                     aria-label="Nouvelle publication"
                 />
                 <InputError :message="form.errors.body" />
@@ -104,7 +112,7 @@ const submit = () =>
                     </Button>
 
                     <select
-                        v-if="!organizationId && postAs?.length"
+                        v-if="!organizationId && !groupId && postAs?.length"
                         v-model="form.organization_id"
                         aria-label="Publier en tant que"
                         class="h-8 max-w-52 rounded-md border border-input bg-transparent px-2 text-sm dark:bg-card"

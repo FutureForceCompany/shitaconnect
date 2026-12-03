@@ -30,7 +30,8 @@ class FeedController extends Controller
 
             $query->where(fn (Builder $q) => $q
                 ->whereIn('user_id', $authorIds)
-                ->orWhereIn('organization_id', $organizationIds));
+                ->orWhereIn('organization_id', $organizationIds)
+                ->orWhereIn('group_id', $user->groupIds()));
         }
 
         if ($tag !== '') {

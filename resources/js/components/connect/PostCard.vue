@@ -14,9 +14,11 @@ import {
     Repeat2,
     ThumbsUp,
     Trash2,
+    UsersRound,
 } from '@lucide/vue';
 import { toast } from 'vue-sonner';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import CommentItem from '@/components/connect/CommentItem.vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import PostBody from '@/components/connect/PostBody.vue';
 import ReportDialog from '@/components/connect/ReportDialog.vue';
@@ -38,6 +40,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { timeAgo } from '@/lib/format';
 import comments from '@/routes/comments';
+import groups from '@/routes/groups';
 import members from '@/routes/members';
 import organizations from '@/routes/organizations';
 import posts from '@/routes/posts';
@@ -148,6 +151,30 @@ const share = async () => {
     }
 };
 
+const likeComment = (id: number) =>
+    router.post(comments.like(id).url, {}, { preserveScroll: true });
+
+// Id of the top-level comment being replied to.
+const replyingTo = ref<number | null>(null);
+const replyForm = useForm({ body: '', parent_id: 0 });
+const replyInput = ref<HTMLInputElement[]>([]);
+
+const startReply = async (commentId: number) => {
+    replyingTo.value = commentId;
+    replyForm.parent_id = commentId;
+    await nextTick();
+    replyInput.value[0]?.focus();
+};
+
+const sendReply = () =>
+    replyForm.post(posts.comment(props.post.id).url, {
+        preserveScroll: true,
+        onSuccess: () => {
+            replyForm.reset();
+            replyingTo.value = null;
+        },
+    });
+
 const removeComment = (id: number) =>
     router.delete(comments.destroy(id).url, { preserveScroll: true });
 </script>
@@ -205,6 +232,14 @@ const removeComment = (id: number) =>
                 <span v-if="post.edited" class="text-xs text-muted-foreground">
                     · modifié
                 </span>
+                <Link
+                    v-if="post.group"
+                    :href="groups.show(post.group.slug)"
+                    class="ml-1 inline-flex max-w-full items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 align-middle text-xs font-medium hover:underline"
+                >
+                    <UsersRound class="size-3" />
+                    <span class="truncate">{{ post.group.name }}</span>
+                </Link>
             </div>
 
             <DropdownMenu>
@@ -410,6 +445,12 @@ const removeComment = (id: number) =>
                 variant="ghost"
                 size="sm"
                 class="text-muted-foreground"
+                :disabled="!!post.group"
+                :title="
+                    post.group
+                        ? 'Une publication de groupe reste dans le groupe'
+                        : undefined
+                "
                 @click="reposting = true"
             >
                 <Repeat2 class="size-4" />
@@ -437,47 +478,52 @@ const removeComment = (id: number) =>
         </footer>
 
         <div v-if="showComments" class="space-y-3 border-t p-4">
-            <div
-                v-for="item in post.comments"
-                :key="item.id"
-                class="flex gap-2"
-            >
-                <Link :href="members.show(item.author.id)">
-                    <MemberAvatar
-                        :name="item.author.name"
-                        :src="item.author.avatar"
-                        size="sm"
+            <div v-for="item in post.comments" :key="item.id" class="space-y-2">
+                <CommentItem
+                    :comment="item"
+                    @like="likeComment(item.id)"
+                    @reply="startReply(item.id)"
+                    @remove="removeComment(item.id)"
+                    @report="report('comment', item.id)"
+                />
+                <div
+                    v-if="item.replies.length || replyingTo === item.id"
+                    class="ml-10 space-y-2"
+                >
+                    <CommentItem
+                        v-for="reply in item.replies"
+                        :key="reply.id"
+                        :comment="reply"
+                        small
+                        @like="likeComment(reply.id)"
+                        @reply="startReply(item.id)"
+                        @remove="removeComment(reply.id)"
+                        @report="report('comment', reply.id)"
                     />
-                </Link>
-                <div class="min-w-0 flex-1 rounded-lg bg-muted px-3 py-2">
-                    <div class="flex items-baseline justify-between gap-2">
-                        <Link
-                            :href="members.show(item.author.id)"
-                            class="truncate text-sm font-semibold hover:underline"
+                    <form
+                        v-if="replyingTo === item.id"
+                        class="flex gap-2"
+                        @submit.prevent="sendReply"
+                    >
+                        <input
+                            ref="replyInput"
+                            v-model="replyForm.body"
+                            type="text"
+                            required
+                            maxlength="2000"
+                            :placeholder="`Répondre à ${item.author.name}…`"
+                            aria-label="Votre réponse"
+                            class="h-8 min-w-0 flex-1 rounded-full border border-input bg-transparent px-3 text-base outline-none focus-visible:border-ring md:text-sm"
+                        />
+                        <Button
+                            type="submit"
+                            size="sm"
+                            variant="outline"
+                            :disabled="replyForm.processing"
                         >
-                            {{ item.author.name }}
-                        </Link>
-                        <span class="shrink-0 text-xs text-muted-foreground">
-                            {{ timeAgo(item.created_at) }}
-                        </span>
-                    </div>
-                    <p class="text-sm whitespace-pre-line">{{ item.body }}</p>
-                    <button
-                        v-if="item.can_delete"
-                        type="button"
-                        class="mt-1 text-xs text-muted-foreground hover:underline"
-                        @click="removeComment(item.id)"
-                    >
-                        Supprimer
-                    </button>
-                    <button
-                        v-else
-                        type="button"
-                        class="mt-1 text-xs text-muted-foreground hover:underline"
-                        @click="report('comment', item.id)"
-                    >
-                        Signaler
-                    </button>
+                            Répondre
+                        </Button>
+                    </form>
                 </div>
             </div>
 

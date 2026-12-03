@@ -4,12 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
  * @property int $post_id
  * @property int $user_id
+ * @property int|null $parent_id
  * @property string $body
  * @property Carbon $created_at
  * @property-read User $author
@@ -33,5 +35,13 @@ class Comment extends Model
     public function post(): BelongsTo
     {
         return $this->belongsTo(Post::class);
+    }
+
+    /**
+     * @return BelongsToMany<User, $this>
+     */
+    public function likers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'comment_likes')->withTimestamps();
     }
 }

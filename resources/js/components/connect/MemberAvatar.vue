@@ -5,13 +5,14 @@ withDefaults(
     defineProps<{
         name: string;
         src?: string | null;
-        size?: 'sm' | 'md' | 'lg' | 'xl';
+        size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
         square?: boolean;
     }>(),
     { src: null, size: 'md', square: false },
 );
 
 const sizes = {
+    xs: 'size-6 text-[10px]',
     sm: 'size-8 text-xs',
     md: 'size-11 text-sm',
     lg: 'size-16 text-lg',

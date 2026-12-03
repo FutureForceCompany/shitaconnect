@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -98,7 +99,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     public function scopeApproved(Builder $query): void
     {
-        $query->where('status', AccountStatus::Approved->value);
+        // Qualified: the scope is also applied through pivot tables that have a status.
+        $query->where($query->qualifyColumn('status'), AccountStatus::Approved->value);
     }
 
     /**
@@ -115,6 +117,26 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function educations(): HasMany
     {
         return $this->hasMany(Education::class)->orderByDesc('end_year');
+    }
+
+    /**
+     * Ids of the groups the member belongs to (active membership only).
+     *
+     * @return list<int>
+     */
+    public function groupIds(): array
+    {
+        return array_values(array_map(intval(...), DB::table('group_members')
+            ->where('user_id', $this->id)->where('status', Group::ACTIVE)->pluck('group_id')->all()));
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function attendedEventIds(): array
+    {
+        return array_values(array_map(intval(...), DB::table('event_attendees')
+            ->where('user_id', $this->id)->pluck('event_id')->all()));
     }
 
     /**

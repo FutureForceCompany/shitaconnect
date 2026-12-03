@@ -50,6 +50,21 @@ export function longDate(date: string | null | undefined): string {
     });
 }
 
+/** "sam. 12 déc. · 09:30" */
+export function eventDate(iso: string): string {
+    const date = new Date(iso);
+
+    return `${date.toLocaleDateString('fr-FR', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year:
+            date.getFullYear() === new Date().getFullYear()
+                ? undefined
+                : 'numeric',
+    })} · ${clock(iso)}`;
+}
+
 export function clock(iso: string): string {
     return new Date(iso).toLocaleTimeString('fr-FR', {
         hour: '2-digit',

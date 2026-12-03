@@ -20,7 +20,9 @@ class PostFeed
     {
         return Post::query()
             ->whereHas('author', fn (Builder $q) => $q->approved())
-            ->with(['author', 'organization', 'comments.author', 'sharedPost.author', 'sharedPost.organization'])
+            ->where(fn (Builder $q) => $q->whereNull('posts.group_id')->orWhereIn('posts.group_id', $viewer->groupIds()))
+            ->with(['author', 'organization', 'group', 'comments' => fn ($q) => $q->with('author')->withCount('likers')
+                ->withExists(['likers as liked_by_viewer' => fn ($l) => $l->where('users.id', $viewer->id)]), 'sharedPost.author', 'sharedPost.organization'])
             ->withCount(['likers', 'comments', 'reposts'])
             ->addSelect(['viewer_reaction' => DB::table('post_likes')->select('reaction')
                 ->whereColumn('post_id', 'posts.id')->where('user_id', $viewer->id)->limit(1)])

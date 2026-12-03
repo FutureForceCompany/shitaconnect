@@ -4,6 +4,8 @@ import { Search } from '@lucide/vue';
 import { reactive } from 'vue';
 import JobRow from '@/components/connect/JobRow.vue';
 import PostCard from '@/components/connect/PostCard.vue';
+import EventRow from '@/components/connect/EventRow.vue';
+import GroupRow from '@/components/connect/GroupRow.vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
 import MemberRow from '@/components/connect/MemberRow.vue';
 import NativeSelect from '@/components/connect/NativeSelect.vue';
@@ -12,7 +14,15 @@ import Panel from '@/components/connect/Panel.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import routes from '@/routes/search';
-import type { Job, Member, Option, Organization, Post } from '@/types';
+import type {
+    EventItem,
+    Group,
+    Job,
+    Member,
+    Option,
+    Organization,
+    Post,
+} from '@/types';
 
 const props = defineProps<{
     filters: { q: string; profession: string | null };
@@ -21,6 +31,8 @@ const props = defineProps<{
     organizations: Organization[];
     jobs: Job[];
     posts: Post[];
+    groups: Group[];
+    events: EventItem[];
 }>();
 
 const filters = reactive({
@@ -88,6 +100,26 @@ const apply = () => router.get(routes.index().url, filters);
             </ul>
         </Panel>
 
+        <Panel v-if="groups.length" :title="`Groupes (${groups.length})`">
+            <ul class="space-y-4">
+                <li v-for="group in groups" :key="group.id">
+                    <GroupRow :group="group" />
+                </li>
+            </ul>
+        </Panel>
+
+        <Panel v-if="events.length" :title="`Événements (${events.length})`">
+            <ul class="divide-y">
+                <li
+                    v-for="event in events"
+                    :key="event.id"
+                    class="py-3 first:pt-0"
+                >
+                    <EventRow :event="event" />
+                </li>
+            </ul>
+        </Panel>
+
         <template v-if="posts.length">
             <h2 class="px-1 pt-2 text-base font-semibold">
                 Publications ({{ posts.length }})
@@ -100,6 +132,8 @@ const apply = () => router.get(routes.index().url, filters);
                 !members.length &&
                 !organizations.length &&
                 !jobs.length &&
+                !groups.length &&
+                !events.length &&
                 !posts.length
             "
             class="rounded-xl border bg-card"

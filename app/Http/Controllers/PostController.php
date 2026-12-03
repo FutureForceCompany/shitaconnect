@@ -25,7 +25,17 @@ class PostController extends Controller
             'body' => ['required', 'string', 'max:5000'],
             'image' => ['nullable', 'image', 'max:4096'],
             'organization_id' => ['nullable', 'integer'],
+            'group_id' => ['nullable', 'integer'],
         ]);
+
+        $groupId = null;
+
+        if (! empty($data['group_id'])) {
+            abort_unless(in_array((int) $data['group_id'], $user->groupIds(), true), 403);
+            $groupId = (int) $data['group_id'];
+            // Inside a group, members speak in their own name.
+            $data['organization_id'] = null;
+        }
 
         $organizationId = null;
 
@@ -38,6 +48,7 @@ class PostController extends Controller
         $user->posts()->create([
             'body' => $data['body'],
             'organization_id' => $organizationId,
+            'group_id' => $groupId,
             'image_path' => $request->file('image')?->store('posts', 'public'),
         ]);
 
@@ -78,6 +89,8 @@ class PostController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        abort_unless($post->isVisibleTo($user), 404);
+
         $data = $request->validate(['reaction' => ['nullable', Rule::enum(Reaction::class)]]);
         $reaction = $data['reaction'] ?? Reaction::Like->value;
 
@@ -112,6 +125,10 @@ class PostController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        abort_unless($post->isVisibleTo($user), 404);
+        // What is said in a group stays in the group.
+        abort_if($post->group_id !== null, 403, 'Une publication de groupe ne peut pas être republiée.');
+
         $data = $request->validate(['body' => ['nullable', 'string', 'max:5000']]);
 
         $original = $post->sharedPost ?? $post;
@@ -135,18 +152,49 @@ class PostController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
+        abort_unless($post->isVisibleTo($user), 404);
 
-        $post->comments()->create(['user_id' => $user->id, 'body' => $data['body']]);
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:2000'],
+            'parent_id' => ['nullable', 'integer'],
+        ]);
 
-        if ($post->user_id !== $user->id) {
-            $post->author->notify(new ActivityNotification(
-                'post_commented',
-                "{$user->name} a commenté votre publication : « ".Str::limit($data['body'], 80).' »',
-                route('posts.show', $post, absolute: false),
-                $user,
+        $parent = null;
+
+        if (! empty($data['parent_id'])) {
+            $parent = $post->comments()->findOrFail((int) $data['parent_id']);
+            // Replying to a reply continues the same thread.
+            $parent = $parent->parent_id ? $post->comments()->findOrFail($parent->parent_id) : $parent;
+        }
+
+        $post->comments()->create(['user_id' => $user->id, 'body' => $data['body'], 'parent_id' => $parent?->id]);
+
+        $excerpt = Str::limit($data['body'], 80);
+        $url = route('posts.show', $post, absolute: false);
+
+        if ($parent !== null && $parent->user_id !== $user->id) {
+            $parent->author->notify(new ActivityNotification(
+                'comment_replied', "{$user->name} a répondu à votre commentaire : « {$excerpt} »", $url, $user,
             ));
         }
+
+        if ($post->user_id !== $user->id && $post->user_id !== $parent?->user_id) {
+            $post->author->notify(new ActivityNotification(
+                'post_commented', "{$user->name} a commenté votre publication : « {$excerpt} »", $url, $user,
+            ));
+        }
+
+        return back();
+    }
+
+    public function likeComment(Request $request, Comment $comment): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_unless($comment->post->isVisibleTo($user), 404);
+
+        $comment->likers()->toggle($user->id);
 
         return back();
     }

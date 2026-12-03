@@ -3,7 +3,9 @@
 use App\Http\Controllers\Admin\MemberAdminController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\VerificationController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\FeedController;
+use App\Http\Controllers\GroupController;
 use App\Http\Controllers\JobController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MessageController;
@@ -46,6 +48,7 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::patch('posts/{post}', [PostController::class, 'update'])->name('posts.update');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
     Route::delete('comments/{comment}', [PostController::class, 'destroyComment'])->name('comments.destroy');
+    Route::post('comments/{comment}/like', [PostController::class, 'likeComment'])->name('comments.like');
 
     Route::get('members/{user}', [MemberController::class, 'show'])->name('members.show');
 
@@ -90,6 +93,28 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::patch('jobs/{job}/close', [JobController::class, 'close'])->name('jobs.close');
     Route::patch('jobs/{job}/reopen', [JobController::class, 'reopen'])->name('jobs.reopen');
     Route::delete('jobs/{job}/application', [JobController::class, 'withdraw'])->name('jobs.withdraw');
+
+    Route::get('groups', [GroupController::class, 'index'])->name('groups.index');
+    Route::get('groups/create', [GroupController::class, 'create'])->name('groups.create');
+    Route::post('groups', [GroupController::class, 'store'])->name('groups.store');
+    Route::get('groups/{group}', [GroupController::class, 'show'])->name('groups.show');
+    Route::get('groups/{group}/edit', [GroupController::class, 'edit'])->name('groups.edit');
+    Route::put('groups/{group}', [GroupController::class, 'update'])->name('groups.update');
+    Route::delete('groups/{group}', [GroupController::class, 'destroy'])->name('groups.destroy');
+    Route::post('groups/{group}/join', [GroupController::class, 'join'])->name('groups.join');
+    Route::delete('groups/{group}/membership', [GroupController::class, 'leave'])->name('groups.leave');
+    Route::patch('groups/{group}/members/{user}/approve', [GroupController::class, 'approve'])->name('groups.members.approve');
+    Route::patch('groups/{group}/members/{user}/role', [GroupController::class, 'role'])->name('groups.members.role');
+    Route::delete('groups/{group}/members/{user}', [GroupController::class, 'remove'])->name('groups.members.destroy');
+
+    Route::get('events', [EventController::class, 'index'])->name('events.index');
+    Route::get('events/create', [EventController::class, 'create'])->name('events.create');
+    Route::post('events', [EventController::class, 'store'])->name('events.store');
+    Route::get('events/{event}', [EventController::class, 'show'])->whereNumber('event')->name('events.show');
+    Route::get('events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
+    Route::put('events/{event}', [EventController::class, 'update'])->name('events.update');
+    Route::patch('events/{event}/cancel', [EventController::class, 'cancel'])->name('events.cancel');
+    Route::post('events/{event}/attend', [EventController::class, 'attend'])->whereNumber('event')->name('events.attend');
 
     Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('messages/{conversation}', [MessageController::class, 'show'])->name('messages.show');

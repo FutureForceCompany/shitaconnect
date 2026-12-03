@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Connection;
+use App\Models\Event;
+use App\Models\Group;
 use App\Models\JobOffer;
 use App\Models\Organization;
 use App\Models\PostTag;
@@ -38,6 +40,11 @@ class Sidebar
                 ->latest()->limit(3)->get()
                 ->map(fn (JobOffer $job): array => Present::job($job))->all(),
             'trends' => self::trends(),
+            'groups' => Group::query()->whereIn('id', $user->groupIds())->withCount('members')->orderBy('name')->limit(5)->get()
+                ->map(fn (Group $g): array => Present::group($g))->all(),
+            'events' => Event::query()->visibleTo($user)->upcoming()->with(['organizer', 'organization', 'group'])
+                ->withCount('attendees')->orderBy('starts_at')->limit(3)->get()
+                ->map(fn (Event $e): array => Present::event($e))->all(),
         ];
     }
 

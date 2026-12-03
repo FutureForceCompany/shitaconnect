@@ -21,12 +21,44 @@ export type Organization = {
     followers_count: number | null;
 };
 
-export type PostComment = {
+export type PostCommentBase = {
     id: number;
     body: string;
     created_at: string;
     author: Member;
+    likes_count: number;
+    liked: boolean;
     can_delete: boolean;
+};
+
+export type PostComment = PostCommentBase & { replies: PostCommentBase[] };
+
+export type GroupRef = { slug: string; name: string };
+
+export type Group = {
+    id: number;
+    slug: string;
+    name: string;
+    description: string;
+    visibility: 'open' | 'closed';
+    members_count: number;
+};
+
+export type EventItem = {
+    id: number;
+    title: string;
+    description: string;
+    format: 'in_person' | 'online';
+    location: string | null;
+    city: string | null;
+    starts_at: string;
+    ends_at: string | null;
+    cancelled: boolean;
+    past: boolean;
+    attendees_count: number;
+    organizer: Member;
+    organization: Organization | null;
+    group: GroupRef | null;
 };
 
 export type ReactionKind = 'like' | 'bravo' | 'support' | 'insightful';
@@ -51,6 +83,8 @@ export type Sidebar = {
     organizations: Organization[];
     jobs: Job[];
     trends: { tag: string; posts: number }[];
+    groups: Group[];
+    events: EventItem[];
 };
 
 export type Post = {
@@ -60,6 +94,8 @@ export type Post = {
     created_at: string;
     author: Member;
     organization: Organization | null;
+    /** Set for a post published inside a group. */
+    group: GroupRef | null;
     likes_count: number;
     comments_count: number;
     reposts_count: number;

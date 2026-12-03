@@ -2,10 +2,12 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Bookmark,
+    CalendarDays,
     LogOut,
     Settings,
     ShieldCheck,
     UserRound,
+    UsersRound,
 } from '@lucide/vue';
 import {
     DropdownMenuGroup,
@@ -15,6 +17,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
 import { logout } from '@/routes';
+import events from '@/routes/events';
+import groups from '@/routes/groups';
 import saved from '@/routes/saved';
 import verifications from '@/routes/admin/verifications';
 import members from '@/routes/members';
@@ -49,6 +53,18 @@ const page = usePage();
             >
                 <UserRound class="mr-2 h-4 w-4" />
                 Mon profil
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="user.status === 'approved'" :as-child="true">
+            <Link class="block w-full cursor-pointer" :href="groups.index()">
+                <UsersRound class="mr-2 h-4 w-4" />
+                Groupes
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="user.status === 'approved'" :as-child="true">
+            <Link class="block w-full cursor-pointer" :href="events.index()">
+                <CalendarDays class="mr-2 h-4 w-4" />
+                Événements
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem v-if="user.status === 'approved'" :as-child="true">

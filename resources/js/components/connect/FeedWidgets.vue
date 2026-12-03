@@ -3,8 +3,11 @@ import { Link, router } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import { Button } from '@/components/ui/button';
+import { eventDate } from '@/lib/format';
 import { feed } from '@/routes';
 import connections from '@/routes/connections';
+import events from '@/routes/events';
+import groups from '@/routes/groups';
 import jobs from '@/routes/jobs';
 import members from '@/routes/members';
 import network from '@/routes/network';
@@ -118,6 +121,65 @@ const follow = (slug: string) =>
                     </div>
                 </li>
             </ul>
+        </section>
+
+        <section class="rounded-xl border bg-card p-4 shadow-xs">
+            <h2 class="text-sm font-semibold">Événements à venir</h2>
+            <ul v-if="sidebar.events.length" class="mt-2">
+                <li v-for="event in sidebar.events" :key="event.id">
+                    <Link
+                        :href="events.show(event.id)"
+                        class="-mx-2 block rounded-md px-2 py-1.5 hover:bg-muted"
+                    >
+                        <span class="block truncate text-sm font-medium">
+                            {{ event.title }}
+                        </span>
+                        <span
+                            class="block truncate text-xs text-muted-foreground"
+                        >
+                            {{ eventDate(event.starts_at) }} ·
+                            {{
+                                event.format === 'online'
+                                    ? 'En ligne'
+                                    : (event.city ?? event.location)
+                            }}
+                        </span>
+                    </Link>
+                </li>
+            </ul>
+            <p v-else class="mt-2 text-xs text-muted-foreground">
+                Aucun événement programmé.
+            </p>
+            <Link
+                :href="events.index()"
+                class="mt-2 block text-xs font-medium text-muted-foreground hover:underline"
+            >
+                Voir tous les événements
+            </Link>
+        </section>
+
+        <section class="rounded-xl border bg-card p-4 shadow-xs">
+            <h2 class="text-sm font-semibold">Mes groupes</h2>
+            <ul v-if="sidebar.groups.length" class="mt-2">
+                <li v-for="group in sidebar.groups" :key="group.id">
+                    <Link
+                        :href="groups.show(group.slug)"
+                        class="-mx-2 block truncate rounded-md px-2 py-1.5 text-sm font-medium hover:bg-muted"
+                    >
+                        {{ group.name }}
+                    </Link>
+                </li>
+            </ul>
+            <Link
+                :href="groups.index()"
+                class="mt-2 block text-xs font-medium text-muted-foreground hover:underline"
+            >
+                {{
+                    sidebar.groups.length
+                        ? 'Voir tous les groupes'
+                        : 'Découvrir les groupes'
+                }}
+            </Link>
         </section>
 
         <section

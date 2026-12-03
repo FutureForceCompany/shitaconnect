@@ -8,6 +8,8 @@ use App\Enums\OrganizationType;
 use App\Enums\Profession;
 use App\Models\Connection;
 use App\Models\Conversation;
+use App\Models\Event;
+use App\Models\Group;
 use App\Models\Organization;
 use App\Models\ProfileView;
 use App\Models\User;
@@ -102,6 +104,42 @@ class DatabaseSeeder extends Seeder
             'created_at' => now()->subHours(2), 'updated_at' => now()->subHours(2),
         ]);
         $share->likers()->attach([$karim->id => ['reaction' => 'insightful']]);
+
+        $thread = $first->comments()->first();
+        $first->comments()->create(['user_id' => $youssef->id, 'parent_id' => $thread?->id, 'body' => 'Même constat à l’officine, surtout chez les plus de 65 ans.']);
+        $thread?->likers()->attach([$youssef->id, $nadia->id]);
+
+        $derma = Group::query()->create([
+            'name' => 'Dermatologie — cas cliniques', 'slug' => 'dermatologie-cas-cliniques', 'visibility' => Group::CLOSED,
+            'description' => 'Échanges entre praticiens autour de cas cliniques de dermatologie.',
+            'rules' => "Aucune donnée permettant d’identifier un patient.\nRestez factuels et confraternels.", 'created_by' => $salma->id,
+        ]);
+        $derma->people()->attach($salma->id, ['role' => Group::ADMIN, 'status' => Group::ACTIVE]);
+        $derma->people()->attach($nadia->id, ['role' => Group::MEMBER, 'status' => Group::ACTIVE]);
+        $derma->people()->attach($hind->id, ['role' => Group::MEMBER, 'status' => Group::PENDING]);
+        $derma->posts()->create(['user_id' => $nadia->id, 'body' => 'Quel délai recommandez-vous pour le rendu d’une biopsie cutanée en ville ? #dermatologie', 'created_at' => now()->subHours(5), 'updated_at' => now()->subHours(5)]);
+
+        $officine = Group::query()->create([
+            'name' => 'Pharmaciens d’officine', 'slug' => 'pharmaciens-officine', 'visibility' => Group::OPEN,
+            'description' => 'Ruptures, dispensation, organisation de l’officine : l’entraide entre titulaires et adjoints.', 'created_by' => $youssef->id,
+        ]);
+        $officine->people()->attach($youssef->id, ['role' => Group::ADMIN, 'status' => Group::ACTIVE]);
+
+        $congress = Event::query()->create([
+            'user_id' => $karim->id, 'organization_id' => $clinic->id, 'title' => 'Journée de formation aux gestes d’urgence',
+            'description' => "Ateliers pratiques encadrés par l’équipe d’anesthésie-réanimation.\nOuvert à tous les soignants, places limitées.",
+            'format' => Event::IN_PERSON, 'location' => 'Clinique Anfa, salle de simulation', 'city' => 'Casablanca',
+            'starts_at' => now()->addDays(12)->setTime(9, 0), 'ends_at' => now()->addDays(12)->setTime(17, 0),
+        ]);
+        $congress->attendees()->attach([$karim->id, $salma->id, $nadia->id]);
+
+        $webinar = Event::query()->create([
+            'user_id' => $salma->id, 'group_id' => $derma->id, 'title' => 'Webinaire : dermatoscopie digitale en pratique',
+            'description' => 'Retour d’expérience et discussion de cas, réservé aux membres du groupe.',
+            'format' => Event::ONLINE, 'url' => 'https://visio.shitaconnect.test/dermatoscopie',
+            'starts_at' => now()->addDays(5)->setTime(20, 30), 'ends_at' => now()->addDays(5)->setTime(21, 30),
+        ]);
+        $webinar->attendees()->attach([$salma->id]);
 
         $salma->update(['availability' => Availability::Replacement]);
         foreach (['Dermatoscopie', 'Dermatologie pédiatrique', 'Laser'] as $name) {

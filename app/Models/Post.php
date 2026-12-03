@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $organization_id
  * @property string $body
  * @property string|null $image_path
+ * @property int|null $group_id
  * @property int|null $shared_post_id
  * @property bool $is_repost
  * @property Carbon|null $edited_at
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Storage;
  * @property-read User $author
  * @property-read Organization|null $organization
  * @property-read Post|null $sharedPost
+ * @property-read Group|null $group
  */
 class Post extends Model
 {
@@ -89,6 +91,22 @@ class Post extends Model
     public function likers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'post_likes')->withPivot('reaction')->withTimestamps();
+    }
+
+    /**
+     * @return BelongsTo<Group, $this>
+     */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class);
+    }
+
+    /**
+     * A group post is reserved to the members of the group.
+     */
+    public function isVisibleTo(User $user): bool
+    {
+        return $this->group_id === null || in_array($this->group_id, $user->groupIds(), true);
     }
 
     /**
