@@ -21,9 +21,31 @@ export type Organization = {
     followers_count: number | null;
 };
 
+export type Mention = { id: number; name: string };
+
+export type PostDocument = { name: string; url: string; size: number };
+
+export type Poll = {
+    id: number;
+    closes_at: string;
+    closed: boolean;
+    total: number;
+    voted_option_id: number | null;
+    /** Results are hidden until the member votes or the poll closes. */
+    show_results: boolean;
+    options: {
+        id: number;
+        label: string;
+        votes: number | null;
+        percent: number | null;
+    }[];
+};
+
 export type PostCommentBase = {
     id: number;
     body: string;
+    image: string | null;
+    mentions: Mention[];
     created_at: string;
     author: Member;
     likes_count: number;
@@ -66,7 +88,9 @@ export type ReactionKind = 'like' | 'bravo' | 'support' | 'insightful';
 export type SharedPost = {
     id: number;
     body: string;
-    image: string | null;
+    images: string[];
+    document: PostDocument | null;
+    mentions: Mention[];
     created_at: string;
     author: Member;
     organization: Organization | null;
@@ -83,6 +107,7 @@ export type Sidebar = {
     organizations: Organization[];
     jobs: Job[];
     trends: { tag: string; posts: number }[];
+    followed_tags: string[];
     groups: Group[];
     events: EventItem[];
 };
@@ -90,7 +115,10 @@ export type Sidebar = {
 export type Post = {
     id: number;
     body: string;
-    image: string | null;
+    images: string[];
+    document: PostDocument | null;
+    mentions: Mention[];
+    poll: Poll | null;
     created_at: string;
     author: Member;
     organization: Organization | null;

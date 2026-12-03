@@ -131,6 +131,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * @return list<string>
+     */
+    public function followedTags(): array
+    {
+        return array_values(array_map(strval(...), DB::table('tag_follows')
+            ->where('user_id', $this->id)->orderBy('tag')->pluck('tag')->all()));
+    }
+
+    /**
      * @return list<int>
      */
     public function attendedEventIds(): array

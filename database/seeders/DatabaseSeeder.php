@@ -14,6 +14,7 @@ use App\Models\Organization;
 use App\Models\ProfileView;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -140,6 +141,16 @@ class DatabaseSeeder extends Seeder
             'starts_at' => now()->addDays(5)->setTime(20, 30), 'ends_at' => now()->addDays(5)->setTime(21, 30),
         ]);
         $webinar->attendees()->attach([$salma->id]);
+
+        $question = $post($karim, "Garde de nuit aux urgences : quelle durée vous paraît la plus tenable ? L’avis de @{$salma->name} m’intéresse. #organisation", null, 3);
+        $question->mentionedUsers()->attach($salma->id);
+        $poll = $question->poll()->create(['closes_at' => now()->addDays(5)]);
+        $options = collect(['12 heures', '18 heures', '24 heures'])
+            ->map(fn (string $label, int $position) => $poll->options()->create(['label' => $label, 'position' => $position]));
+        $poll->votes()->create(['poll_option_id' => $options[0]->id, 'user_id' => $nadia->id]);
+        $poll->votes()->create(['poll_option_id' => $options[0]->id, 'user_id' => $youssef->id]);
+        $poll->votes()->create(['poll_option_id' => $options[2]->id, 'user_id' => $hind->id]);
+        DB::table('tag_follows')->insert(['user_id' => $salma->id, 'tag' => 'vaccination', 'created_at' => now(), 'updated_at' => now()]);
 
         $salma->update(['availability' => Availability::Replacement]);
         foreach (['Dermatoscopie', 'Dermatologie pédiatrique', 'Laser'] as $name) {

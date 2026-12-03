@@ -5,9 +5,13 @@ namespace App\Http\Controllers;
 use App\Enums\Reaction;
 use App\Models\Comment;
 use App\Models\Organization;
+use App\Models\Poll;
+use App\Models\PollVote;
 use App\Models\Post;
+use App\Models\PostMedia;
 use App\Models\User;
 use App\Notifications\ActivityNotification;
+use App\Support\Mentions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -23,7 +27,14 @@ class PostController extends Controller
 
         $data = $request->validate([
             'body' => ['required', 'string', 'max:5000'],
-            'image' => ['nullable', 'image', 'max:4096'],
+            'images' => ['nullable', 'array', 'max:4'],
+            'images.*' => ['image', 'max:4096'],
+            'document' => ['nullable', 'file', 'mimes:pdf', 'max:10240', 'prohibits:images'],
+            'mentions' => ['nullable', 'array', 'max:20'],
+            'mentions.*' => ['integer'],
+            'poll_options' => ['nullable', 'array', 'min:2', 'max:4', 'prohibits:images,document'],
+            'poll_options.*' => ['required', 'string', 'max:80', 'distinct'],
+            'poll_days' => ['nullable', 'required_with:poll_options', 'integer', Rule::in([1, 3, 7, 14])],
             'organization_id' => ['nullable', 'integer'],
             'group_id' => ['nullable', 'integer'],
         ]);
@@ -45,12 +56,34 @@ class PostController extends Controller
             $organizationId = $organization->id;
         }
 
-        $user->posts()->create([
+        $post = $user->posts()->create([
             'body' => $data['body'],
             'organization_id' => $organizationId,
             'group_id' => $groupId,
-            'image_path' => $request->file('image')?->store('posts', 'public'),
         ]);
+
+        foreach (array_values($request->file('images', [])) as $position => $image) {
+            $post->media()->create([
+                'kind' => PostMedia::IMAGE, 'path' => $image->store('posts', 'public'), 'position' => $position,
+            ]);
+        }
+
+        if ($document = $request->file('document')) {
+            $post->media()->create([
+                'kind' => PostMedia::DOCUMENT, 'path' => $document->store('documents', 'public'),
+                'name' => Str::limit($document->getClientOriginalName(), 120, ''), 'size' => $document->getSize(),
+            ]);
+        }
+
+        if (! empty($data['poll_options'])) {
+            $poll = $post->poll()->create(['closes_at' => now()->addDays((int) $data['poll_days'])]);
+
+            foreach (array_values($data['poll_options']) as $position => $label) {
+                $poll->options()->create(['label' => $label, 'position' => $position]);
+            }
+        }
+
+        Mentions::sync($post, $data['mentions'] ?? [], $user);
 
         return back()->toast('Publication partagée.');
     }
@@ -61,9 +94,14 @@ class PostController extends Controller
 
         $data = $request->validate([
             'body' => [$post->is_repost ? 'nullable' : 'required', 'string', 'max:5000'],
+            'mentions' => ['nullable', 'array', 'max:20'],
+            'mentions.*' => ['integer'],
         ]);
 
         $post->update(['body' => $data['body'] ?? '', 'edited_at' => now()]);
+
+        // Members already mentioned stay mentioned as long as their name is in the text.
+        Mentions::sync($post, [...$post->mentionedUsers()->pluck('users.id')->all(), ...($data['mentions'] ?? [])], $request->user());
 
         return back()->toast('Publication modifiée.');
     }
@@ -72,10 +110,7 @@ class PostController extends Controller
     {
         abort_unless($post->user_id === $request->user()->id || $request->user()->is_admin, 403);
 
-        if ($post->image_path) {
-            Storage::disk('public')->delete($post->image_path);
-        }
-
+        $post->deleteFiles();
         $post->delete();
 
         return back()->toast('Publication supprimée.');
@@ -129,11 +164,16 @@ class PostController extends Controller
         // What is said in a group stays in the group.
         abort_if($post->group_id !== null, 403, 'Une publication de groupe ne peut pas être republiée.');
 
-        $data = $request->validate(['body' => ['nullable', 'string', 'max:5000']]);
+        $data = $request->validate([
+            'body' => ['nullable', 'string', 'max:5000'],
+            'mentions' => ['nullable', 'array', 'max:20'],
+            'mentions.*' => ['integer'],
+        ]);
 
         $original = $post->sharedPost ?? $post;
 
-        $user->posts()->create(['body' => $data['body'] ?? '', 'shared_post_id' => $original->id, 'is_repost' => true]);
+        $repost = $user->posts()->create(['body' => $data['body'] ?? '', 'shared_post_id' => $original->id, 'is_repost' => true]);
+        Mentions::sync($repost, $data['mentions'] ?? [], $user);
 
         if ($original->user_id !== $user->id) {
             $original->author->notify(new ActivityNotification(
@@ -157,6 +197,9 @@ class PostController extends Controller
         $data = $request->validate([
             'body' => ['required', 'string', 'max:2000'],
             'parent_id' => ['nullable', 'integer'],
+            'image' => ['nullable', 'image', 'max:4096'],
+            'mentions' => ['nullable', 'array', 'max:20'],
+            'mentions.*' => ['integer'],
         ]);
 
         $parent = null;
@@ -167,7 +210,11 @@ class PostController extends Controller
             $parent = $parent->parent_id ? $post->comments()->findOrFail($parent->parent_id) : $parent;
         }
 
-        $post->comments()->create(['user_id' => $user->id, 'body' => $data['body'], 'parent_id' => $parent?->id]);
+        $comment = $post->comments()->create([
+            'user_id' => $user->id, 'body' => $data['body'], 'parent_id' => $parent?->id,
+            'image_path' => $request->file('image')?->store('comments', 'public'),
+        ]);
+        Mentions::sync($comment, $data['mentions'] ?? [], $user);
 
         $excerpt = Str::limit($data['body'], 80);
         $url = route('posts.show', $post, absolute: false);
@@ -203,7 +250,33 @@ class PostController extends Controller
     {
         abort_unless($comment->user_id === $request->user()->id || $request->user()->is_admin, 403);
 
+        // Replies go with the comment: their images too.
+        Storage::disk('public')->delete(Comment::query()->whereNotNull('image_path')
+            ->where(fn ($q) => $q->where('id', $comment->id)->orWhere('parent_id', $comment->id))
+            ->pluck('image_path')->all());
         $comment->delete();
+
+        return back();
+    }
+
+    /**
+     * One vote per member; voting again moves the vote.
+     */
+    public function vote(Request $request, Poll $poll): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_unless($poll->post->isVisibleTo($user) && $poll->post->author->isApproved(), 404);
+        abort_if($poll->isClosed(), 422, 'Ce sondage est terminé.');
+
+        $data = $request->validate(['option_id' => ['required', 'integer']]);
+        $option = $poll->options()->findOrFail((int) $data['option_id']);
+
+        PollVote::query()->updateOrCreate(
+            ['poll_id' => $poll->id, 'user_id' => $user->id],
+            ['poll_option_id' => $option->id],
+        );
 
         return back();
     }

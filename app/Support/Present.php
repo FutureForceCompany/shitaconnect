@@ -7,8 +7,12 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\JobOffer;
 use App\Models\Organization;
+use App\Models\PollOption;
 use App\Models\Post;
+use App\Models\PostMedia;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Shapes models for the frontend. Pages never receive raw models of other
@@ -60,7 +64,9 @@ class Present
         return [
             'id' => $post->id,
             'body' => $post->body,
-            'image' => $post->imageUrl(),
+            ...self::media($post),
+            'mentions' => self::mentions($post->mentionedUsers),
+            'poll' => self::poll($post, $viewer),
             'created_at' => $post->created_at->toIso8601String(),
             'author' => self::member($post->author),
             'organization' => $post->organization ? self::organization($post->organization) : null,
@@ -85,6 +91,62 @@ class Present
     }
 
     /**
+     * @return array{images: list<string>, document: array{name: string, url: string, size: int}|null}
+     */
+    private static function media(Post $post): array
+    {
+        $document = $post->media->firstWhere('kind', PostMedia::DOCUMENT);
+
+        return [
+            'images' => array_values($post->media->where('kind', PostMedia::IMAGE)->map(fn (PostMedia $m): string => $m->url())->all()),
+            'document' => $document ? ['name' => $document->name ?? 'Document', 'url' => $document->url(), 'size' => $document->size] : null,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, User>  $users
+     * @return list<array{id: int, name: string}>
+     */
+    private static function mentions(Collection $users): array
+    {
+        return array_values($users->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name])->all());
+    }
+
+    /**
+     * Results are only revealed once the member voted, when the poll is
+     * closed, or to its author.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function poll(Post $post, User $viewer): ?array
+    {
+        $poll = $post->poll;
+
+        if ($poll === null) {
+            return null;
+        }
+
+        $vote = $post->getAttribute('viewer_vote');
+        $total = (int) $poll->options->sum('votes_count');
+        $showResults = $vote !== null || $poll->isClosed() || $post->user_id === $viewer->id;
+
+        return [
+            'id' => $poll->id,
+            'closes_at' => $poll->closes_at->toIso8601String(),
+            'closed' => $poll->isClosed(),
+            'total' => $total,
+            'voted_option_id' => $vote !== null ? (int) $vote : null,
+            'show_results' => $showResults,
+            'options' => array_values($poll->options->map(fn (PollOption $option): array => [
+                'id' => $option->id,
+                'label' => $option->label,
+                'votes' => $showResults ? (int) $option->getAttribute('votes_count') : null,
+                'percent' => $showResults && $total > 0 ? (int) round($option->getAttribute('votes_count') * 100 / $total) : null,
+            ])->all()),
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private static function comment(Comment $comment, User $viewer): array
@@ -92,6 +154,8 @@ class Present
         return [
             'id' => $comment->id,
             'body' => $comment->body,
+            'image' => $comment->image_path ? Storage::disk('public')->url($comment->image_path) : null,
+            'mentions' => self::mentions($comment->mentionedUsers),
             'created_at' => $comment->created_at->toIso8601String(),
             'author' => self::member($comment->author),
             'likes_count' => (int) ($comment->likers_count ?? 0),
@@ -157,7 +221,8 @@ class Present
         return [
             'id' => $shared->id,
             'body' => $shared->body,
-            'image' => $shared->imageUrl(),
+            ...self::media($shared),
+            'mentions' => self::mentions($shared->mentionedUsers),
             'created_at' => $shared->created_at->toIso8601String(),
             'author' => self::member($shared->author),
             'organization' => $shared->organization ? self::organization($shared->organization) : null,

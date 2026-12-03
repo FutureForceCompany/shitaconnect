@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
+import PostBody from '@/components/connect/PostBody.vue';
 import { timeAgo } from '@/lib/format';
 import members from '@/routes/members';
 import type { PostCommentBase } from '@/types';
@@ -32,7 +33,25 @@ defineEmits<{ like: []; reply: []; remove: []; report: [] }>();
                         {{ timeAgo(comment.created_at) }}
                     </span>
                 </div>
-                <p class="text-sm whitespace-pre-line">{{ comment.body }}</p>
+                <PostBody
+                    :text="comment.body"
+                    :mentions="comment.mentions"
+                    compact
+                />
+                <a
+                    v-if="comment.image"
+                    :href="comment.image"
+                    target="_blank"
+                    rel="noopener"
+                    class="mt-2 block"
+                >
+                    <img
+                        :src="comment.image"
+                        alt="Image jointe au commentaire"
+                        loading="lazy"
+                        class="max-h-60 rounded-md border object-cover"
+                    />
+                </a>
             </div>
             <div
                 class="mt-1 flex flex-wrap gap-x-3 px-3 text-xs text-muted-foreground"

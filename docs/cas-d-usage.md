@@ -72,21 +72,26 @@ autres membres.
 
 ### Fil d’actualité
 
-| Action                                                   | Détail                                                                     |
-| -------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Publier                                                  | Texte, image facultative, en son nom ou au nom d’une page qu’il administre |
-| Modifier sa publication                                  | Mention « modifié » affichée                                               |
-| Supprimer sa publication                                 |                                                                            |
-| Réagir                                                   | J’aime, Bravo, Soutien, Instructif ; changer ou retirer sa réaction        |
-| Republier                                                | Dans son fil, avec un commentaire facultatif ; l’original reste crédité    |
-| Enregistrer une publication                              | Liste privée « Éléments enregistrés »                                      |
-| Utiliser des mots-dièse                                  | `#vaccination` devient un lien vers toutes les publications du sujet       |
-| Commenter, supprimer son commentaire                     | Supprimer un commentaire retire aussi ses réponses                         |
-| Répondre à un commentaire                                | Un seul niveau : répondre à une réponse prolonge le même fil               |
-| Aimer un commentaire ou une réponse                      |                                                                            |
-| Partager le lien d’une publication                       | Le lien ne s’ouvre que pour un membre vérifié                              |
-| Signaler une publication ou un commentaire               | Signalement confidentiel                                                   |
-| Basculer entre « Mon réseau » et « Toute la communauté » |                                                                            |
+| Action                                                   | Détail                                                                                                                                                                                   |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Publier                                                  | Texte avec jusqu’à 4 images, ou un document PDF, ou un sondage ; en son nom ou au nom d’une page qu’il administre                                                                        |
+| Modifier sa publication                                  | Mention « modifié » affichée                                                                                                                                                             |
+| Supprimer sa publication                                 |                                                                                                                                                                                          |
+| Réagir                                                   | J’aime, Bravo, Soutien, Instructif ; changer ou retirer sa réaction                                                                                                                      |
+| Republier                                                | Dans son fil, avec un commentaire facultatif ; l’original reste crédité                                                                                                                  |
+| Enregistrer une publication                              | Liste privée « Éléments enregistrés »                                                                                                                                                    |
+| Utiliser des mots-dièse                                  | `#vaccination` devient un lien vers toutes les publications du sujet ; des sujets sont proposés pendant la saisie                                                                        |
+| Suivre un mot-dièse                                      | Les publications du sujet entrent dans « Mon réseau » ; liste des sujets suivis dans les encarts                                                                                         |
+| Mentionner un confrère                                   | `@` propose des membres vérifiés (relations d’abord) ; le membre mentionné est notifié et son nom mène à son profil. Dans un groupe, seuls les membres du groupe peuvent être mentionnés |
+| Créer un sondage                                         | 2 à 4 options, durée de 1 jour à 2 semaines ; les résultats s’affichent après avoir voté ou à la clôture ; le vote peut être changé tant que le sondage est ouvert                       |
+| Joindre un document                                      | Un PDF de 10 Mo au plus, ouvert dans un nouvel onglet                                                                                                                                    |
+| Commenter avec une image ou une mention                  | Une image par commentaire ou réponse                                                                                                                                                     |
+| Commenter, supprimer son commentaire                     | Supprimer un commentaire retire aussi ses réponses                                                                                                                                       |
+| Répondre à un commentaire                                | Un seul niveau : répondre à une réponse prolonge le même fil                                                                                                                             |
+| Aimer un commentaire ou une réponse                      |                                                                                                                                                                                          |
+| Partager le lien d’une publication                       | Le lien ne s’ouvre que pour un membre vérifié                                                                                                                                            |
+| Signaler une publication ou un commentaire               | Signalement confidentiel                                                                                                                                                                 |
+| Basculer entre « Mon réseau » et « Toute la communauté » |                                                                                                                                                                                          |
 
 Autour du fil, des encarts donnent accès au reste : carte de profil (relations,
 vues du profil, publications), raccourcis (éléments enregistrés, candidatures,
@@ -206,11 +211,10 @@ d’administrateur se donne en base de données, jamais depuis un formulaire.
 | Pièces justificatives à l’inscription (carte professionnelle, diplôme)        | La vérification repose sur le n° d’inscription saisi    |
 | Bloquer un membre                                                             | Seuls le retrait de relation et le signalement existent |
 | Photo de couverture, recommandations écrites, section « Sélection » du profil |                                                         |
-| Articles longs, sondages, vidéos et documents dans une publication            | Texte et une image uniquement                           |
+| Articles longs et vidéos dans une publication                                 | Texte, images, PDF et sondage uniquement                |
 | Abonnés d’un membre (suivre sans être en relation)                            | Seules les relations existent                           |
 | Alertes d’offres                                                              |                                                         |
 | Notifications push et par e-mail                                              | Les notifications se lisent dans l’application          |
 | Messagerie en temps réel, pièces jointes, groupes                             | Actualisation toutes les 8 secondes, texte seul         |
-| Mentions (@) et mots-dièse                                                    |                                                         |
 | Arabe et anglais                                                              | Interface en français uniquement                        |
 | Connexion unique avec les autres services Shita                               | Compte ShitaConnect séparé                              |

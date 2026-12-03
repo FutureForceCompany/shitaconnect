@@ -40,6 +40,7 @@ class Sidebar
                 ->latest()->limit(3)->get()
                 ->map(fn (JobOffer $job): array => Present::job($job))->all(),
             'trends' => self::trends(),
+            'followed_tags' => $user->followedTags(),
             'groups' => Group::query()->whereIn('id', $user->groupIds())->withCount('members')->orderBy('name')->limit(5)->get()
                 ->map(fn (Group $g): array => Present::group($g))->all(),
             'events' => Event::query()->visibleTo($user)->upcoming()->with(['organizer', 'organization', 'group'])

@@ -20,6 +20,7 @@ use App\Http\Controllers\ProfileViewController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavedController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SuggestController;
 use Illuminate\Support\Facades\Route;
 
 // The only public page. Everything else requires a verified professional account.
@@ -124,6 +125,10 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
 
     Route::get('search', [SearchController::class, 'index'])->name('search.index');
+    Route::get('suggest/members', [SuggestController::class, 'members'])->name('suggest.members');
+    Route::get('suggest/tags', [SuggestController::class, 'tags'])->name('suggest.tags');
+    Route::post('tags/{tag}/follow', [SuggestController::class, 'followTag'])->name('tags.follow');
+    Route::post('polls/{poll}/vote', [PostController::class, 'vote'])->name('polls.vote');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('verifications', [VerificationController::class, 'index'])->name('verifications.index');

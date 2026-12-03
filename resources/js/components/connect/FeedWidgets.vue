@@ -183,6 +183,23 @@ const follow = (slug: string) =>
         </section>
 
         <section
+            v-if="sidebar.followed_tags.length"
+            class="rounded-xl border bg-card p-4 shadow-xs"
+        >
+            <h2 class="text-sm font-semibold">Sujets suivis</h2>
+            <ul class="mt-2 flex flex-wrap gap-1.5">
+                <li v-for="tag in sidebar.followed_tags" :key="tag">
+                    <Link
+                        :href="feed({ query: { tag } })"
+                        class="block rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium hover:underline"
+                    >
+                        #{{ tag }}
+                    </Link>
+                </li>
+            </ul>
+        </section>
+
+        <section
             v-if="sidebar.trends.length"
             class="rounded-xl border bg-card p-4 shadow-xs"
         >

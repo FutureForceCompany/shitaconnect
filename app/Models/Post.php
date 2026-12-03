@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Database\Factories\PostFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -16,7 +18,6 @@ use Illuminate\Support\Facades\Storage;
  * @property int $user_id
  * @property int|null $organization_id
  * @property string $body
- * @property string|null $image_path
  * @property int|null $group_id
  * @property int|null $shared_post_id
  * @property bool $is_repost
@@ -26,6 +27,10 @@ use Illuminate\Support\Facades\Storage;
  * @property-read Organization|null $organization
  * @property-read Post|null $sharedPost
  * @property-read Group|null $group
+ * @property-read Poll|null $poll
+ * @property-read Collection<int, PostMedia> $media
+ * @property-read Collection<int, User> $mentionedUsers
+ * @property-read Collection<int, Comment> $comments
  */
 class Post extends Model
 {
@@ -64,9 +69,38 @@ class Post extends Model
         }
     }
 
-    public function imageUrl(): ?string
+    /**
+     * Removes the files of the post from the disk. Call before deleting it.
+     */
+    public function deleteFiles(): void
     {
-        return $this->image_path ? Storage::disk('public')->url($this->image_path) : null;
+        Storage::disk('public')->delete($this->media->pluck('path')->all());
+        Storage::disk('public')->delete($this->comments()->whereNotNull('image_path')->pluck('image_path')->all());
+    }
+
+    /**
+     * @return HasMany<PostMedia, $this>
+     */
+    public function media(): HasMany
+    {
+        return $this->hasMany(PostMedia::class)->orderBy('position');
+    }
+
+    /**
+     * @return HasOne<Poll, $this>
+     */
+    public function poll(): HasOne
+    {
+        return $this->hasOne(Poll::class);
+    }
+
+    /**
+     * @return BelongsToMany<User, $this>
+     */
+    public function mentionedUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'mentions', 'mentionable_id', 'user_id')
+            ->withPivotValue('mentionable_type', 'post');
     }
 
     /**

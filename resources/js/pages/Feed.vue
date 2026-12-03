@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { Hash, Newspaper, X } from '@lucide/vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import { Check, Hash, Newspaper, Plus, X } from '@lucide/vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
 import FeedWidgets from '@/components/connect/FeedWidgets.vue';
 import Pager from '@/components/connect/Pager.vue';
@@ -10,17 +10,25 @@ import ProfileCard from '@/components/connect/ProfileCard.vue';
 import { Button } from '@/components/ui/button';
 import { feed } from '@/routes';
 import network from '@/routes/network';
+import tags from '@/routes/tags';
 import type { Organization, Post, Sidebar } from '@/types';
 
-defineProps<{
+const props = defineProps<{
     scope: 'network' | 'all';
     tag: string | null;
+    followsTag: boolean;
     posts: Post[];
     nextPageUrl: string | null;
     previousPageUrl: string | null;
     postAs: Organization[];
     sidebar: Sidebar;
 }>();
+
+const toggleFollow = () => {
+    if (props.tag) {
+        router.post(tags.follow(props.tag).url, {}, { preserveScroll: true });
+    }
+};
 </script>
 
 <template>
@@ -52,11 +60,26 @@ defineProps<{
                 <div class="min-w-0 flex-1">
                     <h1 class="truncate text-lg font-bold">#{{ tag }}</h1>
                     <p class="text-xs text-muted-foreground">
-                        Publications de toute la communauté sur ce sujet
+                        {{
+                            followsTag
+                                ? 'Ce sujet alimente votre fil « Mon réseau »'
+                                : 'Publications de toute la communauté sur ce sujet'
+                        }}
                     </p>
                 </div>
+                <Button
+                    :variant="followsTag ? 'outline' : 'default'"
+                    size="sm"
+                    :aria-pressed="followsTag"
+                    @click="toggleFollow"
+                >
+                    <component :is="followsTag ? Check : Plus" class="size-4" />
+                    {{ followsTag ? 'Suivi' : 'Suivre' }}
+                </Button>
                 <Button variant="ghost" size="sm" as-child>
-                    <Link :href="feed()"><X class="size-4" /> Fermer</Link>
+                    <Link :href="feed()" aria-label="Fermer">
+                        <X class="size-4" />
+                    </Link>
                 </Button>
             </div>
 

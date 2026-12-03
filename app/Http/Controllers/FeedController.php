@@ -31,7 +31,8 @@ class FeedController extends Controller
             $query->where(fn (Builder $q) => $q
                 ->whereIn('user_id', $authorIds)
                 ->orWhereIn('organization_id', $organizationIds)
-                ->orWhereIn('group_id', $user->groupIds()));
+                ->orWhereIn('group_id', $user->groupIds())
+                ->orWhereHas('tags', fn (Builder $t) => $t->whereIn('tag', $user->followedTags())));
         }
 
         if ($tag !== '') {
@@ -43,6 +44,7 @@ class FeedController extends Controller
         return Inertia::render('Feed', [
             'scope' => $scope,
             'tag' => $tag !== '' ? $tag : null,
+            'followsTag' => $tag !== '' && in_array($tag, $user->followedTags(), true),
             'posts' => array_map(fn (Post $post): array => Present::post($post, $user), $posts->items()),
             'nextPageUrl' => $posts->nextPageUrl(),
             'previousPageUrl' => $posts->previousPageUrl(),

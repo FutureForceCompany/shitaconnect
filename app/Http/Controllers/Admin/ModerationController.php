@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Support\Present;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -62,8 +61,8 @@ class ModerationController extends Controller
         $resolution = 'Classé sans suite';
 
         if ($data['action'] === 'remove' && ($target instanceof Post || $target instanceof Comment)) {
-            if ($target instanceof Post && $target->image_path) {
-                Storage::disk('public')->delete($target->image_path);
+            if ($target instanceof Post) {
+                $target->deleteFiles();
             }
             $target->delete();
             $resolution = 'Contenu supprimé';

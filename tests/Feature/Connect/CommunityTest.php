@@ -67,7 +67,7 @@ class CommunityTest extends TestCase
         $this->assertDatabaseCount('comment_likes', 0);
 
         // Deleting a comment removes its replies.
-        $this->actingAs($commenter)->delete(route('comments.destroy', $comment));
+        $this->actingAs($commenter)->delete(route('comments.destroy', $comment))->assertRedirect();
         $this->assertDatabaseCount('comments', 0);
     }
 

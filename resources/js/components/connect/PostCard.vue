@@ -18,11 +18,14 @@ import {
 } from '@lucide/vue';
 import { toast } from 'vue-sonner';
 import { computed, nextTick, ref } from 'vue';
+import CommentForm from '@/components/connect/CommentForm.vue';
 import CommentItem from '@/components/connect/CommentItem.vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
+import MentionInput from '@/components/connect/MentionInput.vue';
 import PostBody from '@/components/connect/PostBody.vue';
+import PostMedia from '@/components/connect/PostMedia.vue';
+import PostPoll from '@/components/connect/PostPoll.vue';
 import ReportDialog from '@/components/connect/ReportDialog.vue';
-import TextArea from '@/components/connect/TextArea.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -50,7 +53,6 @@ import type { Post, ReactionKind } from '@/types';
 const props = defineProps<{ post: Post; expanded?: boolean }>();
 
 const showComments = ref(props.expanded ?? false);
-const form = useForm({ body: '' });
 
 // Mirrors App\Enums\Reaction.
 const reactions = [
@@ -82,7 +84,7 @@ const toggleSaved = () =>
     );
 
 const reposting = ref(false);
-const repostForm = useForm({ body: '' });
+const repostForm = useForm({ body: '', mentions: [] as number[] });
 
 const repost = () =>
     repostForm.post(posts.share(props.post.id).url, {
@@ -96,12 +98,6 @@ const repost = () =>
 const plural = (count: number, word: string) =>
     `${count} ${word}${count > 1 ? 's' : ''}`;
 
-const comment = () =>
-    form.post(posts.comment(props.post.id).url, {
-        preserveScroll: true,
-        onSuccess: () => form.reset(),
-    });
-
 const remove = () => {
     if (confirm('Supprimer cette publication ?')) {
         router.delete(posts.destroy(props.post.id).url, {
@@ -111,7 +107,10 @@ const remove = () => {
 };
 
 const editing = ref(false);
-const editForm = useForm({ body: props.post.body });
+const editForm = useForm({
+    body: props.post.body,
+    mentions: [] as number[],
+});
 
 const startEditing = () => {
     editForm.body = props.post.body;
@@ -156,24 +155,13 @@ const likeComment = (id: number) =>
 
 // Id of the top-level comment being replied to.
 const replyingTo = ref<number | null>(null);
-const replyForm = useForm({ body: '', parent_id: 0 });
-const replyInput = ref<HTMLInputElement[]>([]);
+const replyForm = ref<InstanceType<typeof CommentForm>[]>([]);
 
 const startReply = async (commentId: number) => {
     replyingTo.value = commentId;
-    replyForm.parent_id = commentId;
     await nextTick();
-    replyInput.value[0]?.focus();
+    replyForm.value[0]?.focus();
 };
-
-const sendReply = () =>
-    replyForm.post(posts.comment(props.post.id).url, {
-        preserveScroll: true,
-        onSuccess: () => {
-            replyForm.reset();
-            replyingTo.value = null;
-        },
-    });
 
 const removeComment = (id: number) =>
     router.delete(comments.destroy(id).url, { preserveScroll: true });
@@ -281,8 +269,10 @@ const removeComment = (id: number) =>
             class="space-y-2 px-4 pb-3"
             @submit.prevent="saveEdit"
         >
-            <TextArea
+            <MentionInput
                 v-model="editForm.body"
+                v-model:mentions="editForm.mentions"
+                :initial-mentions="post.mentions"
                 rows="4"
                 :required="!post.is_repost"
                 maxlength="5000"
@@ -303,16 +293,16 @@ const removeComment = (id: number) =>
             </div>
         </form>
         <template v-else>
-            <PostBody v-if="post.body" :text="post.body" class="px-4 pb-3" />
+            <PostBody
+                v-if="post.body"
+                :text="post.body"
+                :mentions="post.mentions"
+                class="px-4 pb-3"
+            />
         </template>
 
-        <img
-            v-if="post.image"
-            :src="post.image"
-            alt=""
-            class="max-h-[32rem] w-full border-y object-cover"
-            loading="lazy"
-        />
+        <PostMedia :images="post.images" :document="post.document" />
+        <PostPoll v-if="post.poll" :poll="post.poll" />
 
         <div v-if="post.is_repost" class="px-4 pb-3">
             <div
@@ -352,13 +342,14 @@ const removeComment = (id: number) =>
                         </p>
                     </div>
                 </div>
-                <PostBody :text="post.shared.body" class="px-3 pb-3" />
-                <img
-                    v-if="post.shared.image"
-                    :src="post.shared.image"
-                    alt=""
-                    class="max-h-96 w-full border-t object-cover"
-                    loading="lazy"
+                <PostBody
+                    :text="post.shared.body"
+                    :mentions="post.shared.mentions"
+                    class="px-3 pb-3"
+                />
+                <PostMedia
+                    :images="post.shared.images"
+                    :document="post.shared.document"
                 />
             </div>
             <p
@@ -500,47 +491,23 @@ const removeComment = (id: number) =>
                         @remove="removeComment(reply.id)"
                         @report="report('comment', reply.id)"
                     />
-                    <form
+                    <CommentForm
                         v-if="replyingTo === item.id"
-                        class="flex gap-2"
-                        @submit.prevent="sendReply"
-                    >
-                        <input
-                            ref="replyInput"
-                            v-model="replyForm.body"
-                            type="text"
-                            required
-                            maxlength="2000"
-                            :placeholder="`Répondre à ${item.author.name}…`"
-                            aria-label="Votre réponse"
-                            class="h-8 min-w-0 flex-1 rounded-full border border-input bg-transparent px-3 text-base outline-none focus-visible:border-ring md:text-sm"
-                        />
-                        <Button
-                            type="submit"
-                            size="sm"
-                            variant="outline"
-                            :disabled="replyForm.processing"
-                        >
-                            Répondre
-                        </Button>
-                    </form>
+                        ref="replyForm"
+                        :post-id="post.id"
+                        :parent-id="item.id"
+                        :placeholder="`Répondre à ${item.author.name}…`"
+                        label="Votre réponse"
+                        @sent="replyingTo = null"
+                    />
                 </div>
             </div>
 
-            <form class="flex gap-2" @submit.prevent="comment">
-                <input
-                    v-model="form.body"
-                    type="text"
-                    required
-                    maxlength="2000"
-                    placeholder="Ajouter un commentaire…"
-                    aria-label="Ajouter un commentaire"
-                    class="h-9 min-w-0 flex-1 rounded-full border border-input bg-transparent px-4 text-base outline-none focus-visible:border-ring md:text-sm"
-                />
-                <Button type="submit" size="sm" :disabled="form.processing">
-                    Envoyer
-                </Button>
-            </form>
+            <CommentForm
+                :post-id="post.id"
+                placeholder="Ajouter un commentaire…"
+                label="Ajouter un commentaire"
+            />
         </div>
         <Dialog v-model:open="reposting">
             <DialogContent>
@@ -553,8 +520,9 @@ const removeComment = (id: number) =>
                             un.
                         </DialogDescription>
                     </DialogHeader>
-                    <TextArea
+                    <MentionInput
                         v-model="repostForm.body"
+                        v-model:mentions="repostForm.mentions"
                         rows="3"
                         maxlength="5000"
                         placeholder="Ajouter un commentaire (facultatif)"
