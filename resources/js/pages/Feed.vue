@@ -1,84 +1,67 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
-import { Newspaper } from '@lucide/vue';
-import { computed } from 'vue';
+import { Head, Link } from '@inertiajs/vue3';
+import { Hash, Newspaper, X } from '@lucide/vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
-import MemberAvatar from '@/components/connect/MemberAvatar.vue';
+import FeedWidgets from '@/components/connect/FeedWidgets.vue';
 import Pager from '@/components/connect/Pager.vue';
 import PostCard from '@/components/connect/PostCard.vue';
 import PostComposer from '@/components/connect/PostComposer.vue';
+import ProfileCard from '@/components/connect/ProfileCard.vue';
 import { Button } from '@/components/ui/button';
 import { feed } from '@/routes';
-import me from '@/routes/me';
-import members from '@/routes/members';
 import network from '@/routes/network';
-import type { Organization, Post } from '@/types';
+import type { Organization, Post, Sidebar } from '@/types';
 
 defineProps<{
     scope: 'network' | 'all';
+    tag: string | null;
     posts: Post[];
     nextPageUrl: string | null;
     previousPageUrl: string | null;
     postAs: Organization[];
-    stats: { connections: number; posts: number };
+    sidebar: Sidebar;
 }>();
-
-const user = computed(() => usePage().props.auth.user);
 </script>
 
 <template>
     <Head title="Accueil" />
 
-    <div class="grid gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
+    <div
+        class="grid grid-cols-1 gap-4 md:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_18rem]"
+    >
         <aside class="hidden md:block">
-            <div
-                class="sticky top-20 overflow-hidden rounded-xl border bg-card shadow-xs"
-            >
-                <div class="h-14 bg-brand" />
-                <div class="-mt-8 px-4 pb-4 text-center">
-                    <Link :href="members.show(user.id)">
-                        <MemberAvatar
-                            :name="user.name"
-                            :src="user.avatar"
-                            size="lg"
-                            class="ring-4 ring-card"
-                        />
-                    </Link>
-                    <Link
-                        :href="members.show(user.id)"
-                        class="mt-2 block font-semibold hover:underline"
-                    >
-                        {{ user.name }}
-                    </Link>
-                    <p class="text-sm text-muted-foreground">
-                        {{ user.headline || 'Complétez votre profil' }}
-                    </p>
-                </div>
-                <dl class="border-t px-4 py-3 text-sm">
-                    <Link
-                        :href="network.index()"
-                        class="flex justify-between py-1 hover:underline"
-                    >
-                        <dt class="text-muted-foreground">Relations</dt>
-                        <dd class="font-semibold">{{ stats.connections }}</dd>
-                    </Link>
-                    <div class="flex justify-between py-1">
-                        <dt class="text-muted-foreground">Publications</dt>
-                        <dd class="font-semibold">{{ stats.posts }}</dd>
-                    </div>
-                </dl>
-                <div class="border-t p-3">
-                    <Button variant="outline" size="sm" class="w-full" as-child>
-                        <Link :href="me.edit()">Modifier mon profil</Link>
-                    </Button>
-                </div>
+            <!-- Below xl there is no right column: its widgets stack here. -->
+            <div class="space-y-3 xl:sticky xl:top-20">
+                <ProfileCard :stats="sidebar.stats" />
+                <FeedWidgets :sidebar="sidebar" class="xl:hidden" />
             </div>
         </aside>
 
-        <div class="space-y-4">
-            <PostComposer :post-as="postAs" />
+        <div class="min-w-0 space-y-4">
+            <PostComposer v-if="!tag" :post-as="postAs" />
 
             <div
+                v-if="tag"
+                class="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-xs"
+            >
+                <span
+                    class="flex size-10 items-center justify-center rounded-lg bg-brand-soft"
+                >
+                    <Hash class="size-5 text-brand-ink" />
+                </span>
+                <div class="min-w-0 flex-1">
+                    <h1 class="truncate text-lg font-bold">#{{ tag }}</h1>
+                    <p class="text-xs text-muted-foreground">
+                        Publications de toute la communauté sur ce sujet
+                    </p>
+                </div>
+                <Button variant="ghost" size="sm" as-child>
+                    <Link :href="feed()"><X class="size-4" /> Fermer</Link>
+                </Button>
+            </div>
+
+            <div
+                v-else
                 class="flex gap-1 rounded-lg border bg-card p-1 text-sm"
                 role="tablist"
             >
@@ -132,5 +115,11 @@ const user = computed(() => usePage().props.auth.user);
 
             <Pager :previous="previousPageUrl" :next="nextPageUrl" />
         </div>
+
+        <aside class="hidden xl:block">
+            <div class="sticky top-20">
+                <FeedWidgets :sidebar="sidebar" />
+            </div>
+        </aside>
     </div>
 </template>

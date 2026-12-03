@@ -45,14 +45,17 @@ suspendu ne peut pas renvoyer sa demande lui-même.
 
 ### Profil
 
-| Action                       | Détail                                                   |
-| ---------------------------- | -------------------------------------------------------- |
-| Modifier son profil          | Photo, titre, à propos, spécialité, ville, téléphone     |
-| Gérer ses expériences        | Ajouter, modifier, supprimer                             |
-| Gérer ses formations         | Ajouter, modifier, supprimer                             |
-| Gérer ses compétences        | Ajouter, retirer (30 au maximum)                         |
-| Voir le profil d’un confrère | Parcours, compétences, publications, relations en commun |
-| Signaler un profil           | Faux profil, usurpation de titre, etc.                   |
+| Action                                    | Détail                                                           |
+| ----------------------------------------- | ---------------------------------------------------------------- |
+| Modifier son profil                       | Photo, titre, à propos, spécialité, ville, téléphone             |
+| Gérer ses expériences                     | Ajouter, modifier, supprimer                                     |
+| Gérer ses formations                      | Ajouter, modifier, supprimer                                     |
+| Gérer ses compétences                     | Ajouter, retirer (30 au maximum)                                 |
+| Voir le profil d’un confrère              | Parcours, compétences, publications, relations en commun         |
+| Signaler un profil                        | Faux profil, usurpation de titre, etc.                           |
+| Afficher sa disponibilité                 | Remplacements, gardes, à l’écoute d’opportunités, recrute        |
+| Recommander une compétence d’une relation | Retirable ; le nombre de recommandations s’affiche sur le profil |
+| Voir qui a consulté son profil            | 90 derniers jours, une visite par confrère et par jour           |
 
 L’e-mail, le téléphone et le n° d’inscription ne sont jamais affichés aux
 autres membres.
@@ -74,11 +77,19 @@ autres membres.
 | Publier                                                  | Texte, image facultative, en son nom ou au nom d’une page qu’il administre |
 | Modifier sa publication                                  | Mention « modifié » affichée                                               |
 | Supprimer sa publication                                 |                                                                            |
-| Aimer / ne plus aimer                                    |                                                                            |
+| Réagir                                                   | J’aime, Bravo, Soutien, Instructif ; changer ou retirer sa réaction        |
+| Republier                                                | Dans son fil, avec un commentaire facultatif ; l’original reste crédité    |
+| Enregistrer une publication                              | Liste privée « Éléments enregistrés »                                      |
+| Utiliser des mots-dièse                                  | `#vaccination` devient un lien vers toutes les publications du sujet       |
 | Commenter, supprimer son commentaire                     |                                                                            |
 | Partager le lien d’une publication                       | Le lien ne s’ouvre que pour un membre vérifié                              |
 | Signaler une publication ou un commentaire               | Signalement confidentiel                                                   |
 | Basculer entre « Mon réseau » et « Toute la communauté » |                                                                            |
+
+Autour du fil, des encarts donnent accès au reste : carte de profil (relations,
+vues du profil, publications), raccourcis (éléments enregistrés, candidatures,
+organismes), confrères à connaître, organismes à suivre, sujets du moment et
+offres récentes. Sur téléphone, seuls le fil et la barre d’onglets s’affichent.
 
 ### Organismes
 
@@ -90,12 +101,13 @@ autres membres.
 
 ### Offres et remplacements
 
-| Action                          | Détail                             |
-| ------------------------------- | ---------------------------------- |
-| Parcourir et filtrer les offres | Profession, type de contrat, ville |
-| Postuler                        | Message facultatif, profil joint   |
-| Retirer sa candidature          |                                    |
-| Suivre ses candidatures         | Page « Mes candidatures »          |
+| Action                          | Détail                                  |
+| ------------------------------- | --------------------------------------- |
+| Parcourir et filtrer les offres | Profession, type de contrat, ville      |
+| Postuler                        | Message facultatif, profil joint        |
+| Retirer sa candidature          |                                         |
+| Enregistrer une offre           | Retrouvée dans « Éléments enregistrés » |
+| Suivre ses candidatures         | Page « Mes candidatures »               |
 
 ### Messagerie et notifications
 
@@ -154,14 +166,17 @@ d’administrateur se donne en base de données, jamais depuis un formulaire.
 
 ## Ce qui n’existe pas encore
 
-| Manque                                                                 | Conséquence aujourd’hui                                 |
-| ---------------------------------------------------------------------- | ------------------------------------------------------- |
-| Pièces justificatives à l’inscription (carte professionnelle, diplôme) | La vérification repose sur le n° d’inscription saisi    |
-| Bloquer un membre                                                      | Seuls le retrait de relation et le signalement existent |
-| Repartager une publication dans son fil                                | Seul le partage du lien existe                          |
-| Enregistrer une offre, alertes d’offres                                |                                                         |
-| Notifications push et par e-mail                                       | Les notifications se lisent dans l’application          |
-| Messagerie en temps réel, pièces jointes, groupes                      | Actualisation toutes les 8 secondes, texte seul         |
-| Mentions (@) et mots-dièse                                             |                                                         |
-| Arabe et anglais                                                       | Interface en français uniquement                        |
-| Connexion unique avec les autres services Shita                        | Compte ShitaConnect séparé                              |
+| Manque                                                                                  | Conséquence aujourd’hui                                 |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Pièces justificatives à l’inscription (carte professionnelle, diplôme)                  | La vérification repose sur le n° d’inscription saisi    |
+| Bloquer un membre                                                                       | Seuls le retrait de relation et le signalement existent |
+| Photo de couverture, recommandations écrites, section « Sélection » du profil           |                                                         |
+| Groupes, événements, articles longs, sondages, vidéos et documents dans une publication | Texte et une image uniquement                           |
+| Réponses aux commentaires, réactions sur un commentaire                                 | Commentaires à un seul niveau                           |
+| Abonnés d’un membre (suivre sans être en relation)                                      | Seules les relations existent                           |
+| Alertes d’offres                                                                        |                                                         |
+| Notifications push et par e-mail                                                        | Les notifications se lisent dans l’application          |
+| Messagerie en temps réel, pièces jointes, groupes                                       | Actualisation toutes les 8 secondes, texte seul         |
+| Mentions (@) et mots-dièse                                                              |                                                         |
+| Arabe et anglais                                                                        | Interface en français uniquement                        |
+| Connexion unique avec les autres services Shita                                         | Compte ShitaConnect séparé                              |

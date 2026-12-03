@@ -14,7 +14,9 @@ use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PendingController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostShowController;
+use App\Http\Controllers\ProfileViewController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SavedController;
 use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +34,7 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::middleware('throttle:60,1')->group(function () {
         Route::post('posts', [PostController::class, 'store'])->name('posts.store');
         Route::post('posts/{post}/like', [PostController::class, 'like'])->name('posts.like');
+        Route::post('posts/{post}/share', [PostController::class, 'share'])->name('posts.share');
         Route::post('posts/{post}/comments', [PostController::class, 'comment'])->name('posts.comment');
         Route::post('connections/{user}', [NetworkController::class, 'store'])->name('connections.store');
         Route::post('messages/{conversation}', [MessageController::class, 'store'])->name('messages.store');
@@ -55,6 +58,10 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::put('me/educations/{education}', [MyProfileController::class, 'updateEducation'])->name('educations.update');
     Route::delete('me/educations/{education}', [MyProfileController::class, 'destroyEducation'])->name('educations.destroy');
 
+    Route::get('me/views', ProfileViewController::class)->name('me.views');
+    Route::post('skills/{skill}/endorse', [MyProfileController::class, 'endorse'])->name('skills.endorse');
+    Route::get('saved', [SavedController::class, 'index'])->name('saved.index');
+    Route::post('saved', [SavedController::class, 'toggle'])->name('saved.toggle');
     Route::post('me/skills', [MyProfileController::class, 'storeSkill'])->name('skills.store');
     Route::delete('me/skills/{skill}', [MyProfileController::class, 'destroySkill'])->name('skills.destroy');
 

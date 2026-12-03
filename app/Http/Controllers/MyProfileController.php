@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Availability;
 use App\Enums\Profession;
 use App\Models\Education;
 use App\Models\Experience;
 use App\Models\Skill;
 use App\Models\User;
+use App\Notifications\ActivityNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -34,7 +36,9 @@ class MyProfileController extends Controller
                 'phone' => $user->phone,
                 'bio' => $user->bio,
                 'avatar' => $user->avatar,
+                'availability' => $user->availability?->value,
             ],
+            'availabilities' => Availability::options(),
             'professions' => Profession::options(),
             'skills' => $user->skills->map(fn (Skill $s): array => ['id' => $s->id, 'name' => $s->name])->all(),
             'experiences' => $user->experiences->map(fn (Experience $e): array => MemberController::experience($e))->all(),
@@ -54,6 +58,7 @@ class MyProfileController extends Controller
             'city' => ['nullable', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:30'],
             'bio' => ['nullable', 'string', 'max:3000'],
+            'availability' => ['nullable', Rule::enum(Availability::class)],
             'avatar' => ['nullable', 'image', 'max:2048'],
         ]);
 
@@ -165,5 +170,30 @@ class MyProfileController extends Controller
             'start_year' => ['nullable', 'integer', 'min:1950', 'max:2100'],
             'end_year' => ['nullable', 'integer', 'min:1950', 'max:2100', 'gte:start_year'],
         ]);
+    }
+
+    /**
+     * Vouch for (or stop vouching for) a skill of a connection.
+     */
+    public function endorse(Request $request, Skill $skill): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $owner = User::query()->findOrFail($skill->user_id);
+
+        abort_unless($user->isConnectedTo($owner), 403, 'Vous ne pouvez recommander que vos relations.');
+
+        $changes = $skill->endorsers()->toggle($user->id);
+
+        if ($changes['attached'] !== []) {
+            $owner->notify(new ActivityNotification(
+                'skill_endorsed',
+                "{$user->name} a recommandé votre compétence « {$skill->name} ».",
+                route('members.show', $owner, absolute: false),
+                $user,
+            ));
+        }
+
+        return back();
     }
 }

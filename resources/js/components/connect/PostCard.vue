@@ -1,20 +1,35 @@
 <script setup lang="ts">
 import { Link, router, useForm } from '@inertiajs/vue3';
 import {
+    Bookmark,
+    ChevronDown,
     Ellipsis,
     Flag,
-    Heart,
+    HeartHandshake,
+    Lightbulb,
     Link2,
     MessageCircle,
+    PartyPopper,
     Pencil,
+    Repeat2,
+    ThumbsUp,
     Trash2,
 } from '@lucide/vue';
 import { toast } from 'vue-sonner';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
+import PostBody from '@/components/connect/PostBody.vue';
 import ReportDialog from '@/components/connect/ReportDialog.vue';
 import TextArea from '@/components/connect/TextArea.vue';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -26,15 +41,57 @@ import comments from '@/routes/comments';
 import members from '@/routes/members';
 import organizations from '@/routes/organizations';
 import posts from '@/routes/posts';
-import type { Post } from '@/types';
+import saved from '@/routes/saved';
+import type { Post, ReactionKind } from '@/types';
 
 const props = defineProps<{ post: Post; expanded?: boolean }>();
 
 const showComments = ref(props.expanded ?? false);
 const form = useForm({ body: '' });
 
-const like = () =>
-    router.post(posts.like(props.post.id).url, {}, { preserveScroll: true });
+// Mirrors App\Enums\Reaction.
+const reactions = [
+    { value: 'like', label: 'J’aime', icon: ThumbsUp },
+    { value: 'bravo', label: 'Bravo', icon: PartyPopper },
+    { value: 'support', label: 'Soutien', icon: HeartHandshake },
+    { value: 'insightful', label: 'Instructif', icon: Lightbulb },
+] as const;
+
+const currentReaction = computed(
+    () =>
+        reactions.find((item) => item.value === props.post.reaction) ??
+        reactions[0],
+);
+
+// Sending the reaction already set removes it.
+const react = (reaction: ReactionKind) =>
+    router.post(
+        posts.like(props.post.id).url,
+        { reaction },
+        { preserveScroll: true },
+    );
+
+const toggleSaved = () =>
+    router.post(
+        saved.toggle().url,
+        { item_type: 'post', item_id: props.post.id },
+        { preserveScroll: true },
+    );
+
+const reposting = ref(false);
+const repostForm = useForm({ body: '' });
+
+const repost = () =>
+    repostForm.post(posts.share(props.post.id).url, {
+        preserveScroll: true,
+        onSuccess: () => {
+            repostForm.reset();
+            reposting.value = false;
+        },
+    });
+
+const plural = (count: number, word: string) =>
+    `${count} ${word}${count > 1 ? 's' : ''}`;
 
 const comment = () =>
     form.post(posts.comment(props.post.id).url, {
@@ -192,7 +249,7 @@ const removeComment = (id: number) =>
             <TextArea
                 v-model="editForm.body"
                 rows="4"
-                required
+                :required="!post.is_repost"
                 maxlength="5000"
                 aria-label="Modifier la publication"
             />
@@ -210,12 +267,9 @@ const removeComment = (id: number) =>
                 </Button>
             </div>
         </form>
-        <p
-            v-else
-            class="px-4 pb-3 text-[15px] leading-relaxed whitespace-pre-line"
-        >
-            {{ post.body }}
-        </p>
+        <template v-else>
+            <PostBody v-if="post.body" :text="post.body" class="px-4 pb-3" />
+        </template>
 
         <img
             v-if="post.image"
@@ -225,20 +279,123 @@ const removeComment = (id: number) =>
             loading="lazy"
         />
 
-        <footer class="flex items-center gap-1 border-t px-2 py-1">
-            <Button
-                variant="ghost"
-                size="sm"
-                :class="post.liked ? 'text-brand-ink' : 'text-muted-foreground'"
-                :aria-pressed="post.liked"
-                @click="like"
+        <div v-if="post.is_repost" class="px-4 pb-3">
+            <div
+                v-if="post.shared"
+                class="overflow-hidden rounded-lg border"
+                data-test="shared-post"
             >
-                <Heart
-                    class="size-4"
-                    :class="post.liked ? 'fill-current' : ''"
+                <div class="flex items-center gap-2 p-3 pb-2">
+                    <MemberAvatar
+                        :name="
+                            post.shared.organization?.name ??
+                            post.shared.author.name
+                        "
+                        :src="
+                            post.shared.organization?.logo ??
+                            post.shared.author.avatar
+                        "
+                        :square="!!post.shared.organization"
+                        size="sm"
+                    />
+                    <div class="min-w-0">
+                        <Link
+                            :href="posts.show(post.shared.id)"
+                            class="block truncate text-sm font-semibold hover:underline"
+                        >
+                            {{
+                                post.shared.organization?.name ??
+                                post.shared.author.name
+                            }}
+                        </Link>
+                        <p class="truncate text-xs text-muted-foreground">
+                            {{
+                                post.shared.author.headline ||
+                                post.shared.author.profession
+                            }}
+                            · {{ timeAgo(post.shared.created_at) }}
+                        </p>
+                    </div>
+                </div>
+                <PostBody :text="post.shared.body" class="px-3 pb-3" />
+                <img
+                    v-if="post.shared.image"
+                    :src="post.shared.image"
+                    alt=""
+                    class="max-h-96 w-full border-t object-cover"
+                    loading="lazy"
                 />
-                {{ post.likes_count || '' }} J’aime
-            </Button>
+            </div>
+            <p
+                v-else
+                class="rounded-lg border border-dashed p-3 text-sm text-muted-foreground"
+            >
+                La publication d’origine n’est plus disponible.
+            </p>
+        </div>
+
+        <p
+            v-if="post.likes_count || post.comments_count || post.reposts_count"
+            class="flex flex-wrap gap-x-3 px-4 pb-2 text-xs text-muted-foreground"
+        >
+            <span v-if="post.likes_count">
+                {{ plural(post.likes_count, 'réaction') }}
+            </span>
+            <button
+                v-if="post.comments_count"
+                type="button"
+                class="ml-auto hover:underline"
+                @click="showComments = !showComments"
+            >
+                {{ plural(post.comments_count, 'commentaire') }}
+            </button>
+            <span v-if="post.reposts_count">
+                {{ plural(post.reposts_count, 'republication') }}
+            </span>
+        </p>
+
+        <footer class="grid grid-cols-4 border-t px-1 py-1">
+            <div class="flex items-center justify-center">
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    class="px-2"
+                    :class="
+                        post.reaction
+                            ? 'font-semibold text-brand-ink'
+                            : 'text-muted-foreground'
+                    "
+                    :aria-pressed="!!post.reaction"
+                    @click="react(post.reaction ?? 'like')"
+                >
+                    <component :is="currentReaction.icon" class="size-4" />
+                    <span class="hidden sm:inline">
+                        {{ currentReaction.label }}
+                    </span>
+                </Button>
+                <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            class="size-7 text-muted-foreground"
+                            aria-label="Choisir une réaction"
+                        >
+                            <ChevronDown class="size-3.5" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                        <DropdownMenuItem
+                            v-for="item in reactions"
+                            :key="item.value"
+                            @select="react(item.value)"
+                        >
+                            <component :is="item.icon" class="size-4" />
+                            {{ item.label }}
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
             <Button
                 variant="ghost"
                 size="sm"
@@ -247,7 +404,35 @@ const removeComment = (id: number) =>
                 @click="showComments = !showComments"
             >
                 <MessageCircle class="size-4" />
-                {{ post.comments_count || '' }} Commenter
+                <span class="hidden sm:inline">Commenter</span>
+            </Button>
+            <Button
+                variant="ghost"
+                size="sm"
+                class="text-muted-foreground"
+                @click="reposting = true"
+            >
+                <Repeat2 class="size-4" />
+                <span class="hidden sm:inline">Republier</span>
+            </Button>
+            <Button
+                variant="ghost"
+                size="sm"
+                :class="
+                    post.saved
+                        ? 'font-semibold text-brand-ink'
+                        : 'text-muted-foreground'
+                "
+                :aria-pressed="post.saved"
+                @click="toggleSaved"
+            >
+                <Bookmark
+                    class="size-4"
+                    :class="post.saved ? 'fill-current' : ''"
+                />
+                <span class="hidden sm:inline">
+                    {{ post.saved ? 'Enregistré' : 'Enregistrer' }}
+                </span>
             </Button>
         </footer>
 
@@ -311,6 +496,39 @@ const removeComment = (id: number) =>
                 </Button>
             </form>
         </div>
+        <Dialog v-model:open="reposting">
+            <DialogContent>
+                <form class="grid gap-4" @submit.prevent="repost">
+                    <DialogHeader>
+                        <DialogTitle>Republier</DialogTitle>
+                        <DialogDescription>
+                            La publication apparaîtra dans le fil de votre
+                            réseau, avec votre commentaire si vous en ajoutez
+                            un.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <TextArea
+                        v-model="repostForm.body"
+                        rows="3"
+                        maxlength="5000"
+                        placeholder="Ajouter un commentaire (facultatif)"
+                        aria-label="Commentaire de republication"
+                    />
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            @click="reposting = false"
+                        >
+                            Annuler
+                        </Button>
+                        <Button type="submit" :disabled="repostForm.processing">
+                            Republier
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
         <ReportDialog
             v-model:open="reporting"
             :target-type="reportTarget.type"

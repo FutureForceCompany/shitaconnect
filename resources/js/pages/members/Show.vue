@@ -19,6 +19,7 @@ import { monthYear } from '@/lib/format';
 import connections from '@/routes/connections';
 import me from '@/routes/me';
 import messages from '@/routes/messages';
+import skillRoutes from '@/routes/skills';
 import type { Education, Experience, Member, Post } from '@/types';
 
 const props = defineProps<{
@@ -28,7 +29,14 @@ const props = defineProps<{
         connections_count: number;
         mutual_count: number;
     };
-    skills: string[];
+    skills: {
+        id: number;
+        name: string;
+        endorsements: number;
+        endorsed: boolean;
+    }[];
+    canEndorse: boolean;
+    profileViews: number | null;
     experiences: Experience[];
     educations: Education[];
     posts: Post[];
@@ -64,6 +72,9 @@ const remove = (question: string) => {
 
 const reporting = ref(false);
 
+const endorse = (id: number) =>
+    router.post(skillRoutes.endorse(id).url, {}, { preserveScroll: true });
+
 const message = () => router.post(messages.start(props.member.id).url);
 </script>
 
@@ -85,6 +96,12 @@ const message = () => router.post(messages.start(props.member.id).url);
                 >
                     <div class="min-w-0">
                         <h1 class="text-2xl font-bold">{{ member.name }}</h1>
+                        <p
+                            v-if="member.availability"
+                            class="my-1 inline-block rounded-full bg-brand-soft px-3 py-0.5 text-sm font-medium"
+                        >
+                            {{ member.availability }}
+                        </p>
                         <p v-if="member.headline" class="text-[15px]">
                             {{ member.headline }}
                         </p>
@@ -170,6 +187,23 @@ const message = () => router.post(messages.start(props.member.id).url);
             :target-id="member.id"
         />
 
+        <Link
+            v-if="isSelf"
+            :href="me.views()"
+            class="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm shadow-xs hover:bg-muted"
+        >
+            <span>
+                <span class="font-semibold">{{ profileViews }}</span>
+                {{
+                    (profileViews ?? 0) > 1
+                        ? 'confrères ont consulté'
+                        : 'confrère a consulté'
+                }}
+                votre profil ces 90 derniers jours
+            </span>
+            <span class="text-brand-ink">Voir</span>
+        </Link>
+
         <Panel v-if="member.bio" title="À propos">
             <p class="text-[15px] leading-relaxed whitespace-pre-line">
                 {{ member.bio }}
@@ -177,13 +211,35 @@ const message = () => router.post(messages.start(props.member.id).url);
         </Panel>
 
         <Panel v-if="skills.length" title="Compétences">
-            <ul class="flex flex-wrap gap-2">
+            <ul class="divide-y">
                 <li
                     v-for="skill in skills"
-                    :key="skill"
-                    class="rounded-full bg-brand-soft px-3 py-1 text-sm font-medium"
+                    :key="skill.id"
+                    class="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
                 >
-                    {{ skill }}
+                    <div class="min-w-0 flex-1">
+                        <p class="font-medium">{{ skill.name }}</p>
+                        <p
+                            v-if="skill.endorsements"
+                            class="text-xs text-muted-foreground"
+                        >
+                            Recommandée par {{ skill.endorsements }}
+                            {{
+                                skill.endorsements > 1
+                                    ? 'confrères'
+                                    : 'confrère'
+                            }}
+                        </p>
+                    </div>
+                    <Button
+                        v-if="canEndorse"
+                        size="sm"
+                        :variant="skill.endorsed ? 'secondary' : 'outline'"
+                        :aria-pressed="skill.endorsed"
+                        @click="endorse(skill.id)"
+                    >
+                        {{ skill.endorsed ? 'Recommandée' : 'Recommander' }}
+                    </Button>
                 </li>
             </ul>
         </Panel>

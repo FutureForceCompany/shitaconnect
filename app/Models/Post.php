@@ -17,10 +17,13 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $organization_id
  * @property string $body
  * @property string|null $image_path
+ * @property int|null $shared_post_id
+ * @property bool $is_repost
  * @property Carbon|null $edited_at
  * @property Carbon $created_at
  * @property-read User $author
  * @property-read Organization|null $organization
+ * @property-read Post|null $sharedPost
  */
 class Post extends Model
 {
@@ -31,7 +34,32 @@ class Post extends Model
 
     protected function casts(): array
     {
-        return ['edited_at' => 'datetime'];
+        return ['edited_at' => 'datetime', 'is_repost' => 'boolean'];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(function (Post $post): void {
+            if ($post->wasRecentlyCreated || $post->wasChanged('body')) {
+                $post->syncTags();
+            }
+        });
+    }
+
+    /**
+     * Keeps post_tags in step with the #hashtags written in the body.
+     */
+    public function syncTags(): void
+    {
+        preg_match_all('/(?<![\p{L}\p{N}_])#([\p{L}\p{N}_]{2,50})/u', $this->body, $matches);
+
+        $tags = array_slice(array_values(array_unique(array_map(mb_strtolower(...), $matches[1]))), 0, 10);
+
+        $this->tags()->whereNotIn('tag', $tags)->delete();
+
+        foreach ($tags as $tag) {
+            $this->tags()->firstOrCreate(['tag' => $tag]);
+        }
     }
 
     public function imageUrl(): ?string
@@ -60,7 +88,31 @@ class Post extends Model
      */
     public function likers(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'post_likes')->withTimestamps();
+        return $this->belongsToMany(User::class, 'post_likes')->withPivot('reaction')->withTimestamps();
+    }
+
+    /**
+     * @return BelongsTo<Post, $this>
+     */
+    public function sharedPost(): BelongsTo
+    {
+        return $this->belongsTo(Post::class, 'shared_post_id');
+    }
+
+    /**
+     * @return HasMany<Post, $this>
+     */
+    public function reposts(): HasMany
+    {
+        return $this->hasMany(Post::class, 'shared_post_id');
+    }
+
+    /**
+     * @return HasMany<PostTag, $this>
+     */
+    public function tags(): HasMany
+    {
+        return $this->hasMany(PostTag::class);
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Enums\Profession;
 use App\Models\JobApplication;
 use App\Models\JobOffer;
 use App\Models\Organization;
+use App\Models\SavedItem;
 use App\Models\User;
 use App\Notifications\ActivityNotification;
 use App\Support\Present;
@@ -180,6 +181,7 @@ class JobController extends Controller
         return Inertia::render('jobs/Show', [
             'job' => Present::job($job),
             'isAdmin' => $isAdmin,
+            'isSaved' => in_array($job->id, $user->savedIds(SavedItem::JOB), true),
             'hasApplied' => $job->applications()->where('user_id', $user->id)->exists(),
             // Applications are only ever sent to the page administrators.
             'applications' => $isAdmin

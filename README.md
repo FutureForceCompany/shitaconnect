@@ -9,19 +9,19 @@ vérifié par l’équipe Shita avant d’accéder au réseau.
 
 ## Ce qui existe
 
-| Domaine        | Fonctionnalités                                                                                                                                                                  |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accès          | Inscription avec profession et n° INPE / Ordre, e-mail confirmé, compte « en attente » jusqu’à validation par un administrateur. 2FA et clés d’accès (Fortify).                  |
-| Profil         | Titre, profession, spécialité, ville, présentation, photo, expériences, formations, compétences.                                                                                 |
-| Réseau         | Invitations, acceptation / refus, relations, suggestions (même profession, même ville).                                                                                          |
-| Fil            | Publications (texte + image) modifiables, j’aime, commentaires, partage du lien, signalement. Onglets « Mon réseau » et « Toute la communauté ».                                 |
-| Organismes     | Pages d’hôpitaux, cliniques, cabinets, pharmacies, laboratoires, facultés, ordres, industrie… validées par l’équipe Shita. Abonnement, publication au nom de la page.            |
-| Offres         | Postes, gardes, remplacements, stages publiés par les pages validées. Candidature (retirable) visible des seuls administrateurs de la page ; modification, clôture, réouverture. |
-| Messagerie     | Conversations privées, réservées aux relations.                                                                                                                                  |
-| Notifications  | Invitations, réactions, candidatures, validation du compte.                                                                                                                      |
-| Recherche      | Membres, organismes, offres et publications, filtre par profession.                                                                                                              |
-| Administration | Vérification des membres et des pages, annuaire des membres (suspension, rétablissement), traitement des signalements (`/admin/...`).                                            |
-| Mobile         | Application installable (PWA) : barre d’onglets sur téléphone, icônes, écran hors connexion.                                                                                     |
+| Domaine        | Fonctionnalités                                                                                                                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accès          | Inscription avec profession et n° INPE / Ordre, e-mail confirmé, compte « en attente » jusqu’à validation par un administrateur. 2FA et clés d’accès (Fortify).                                      |
+| Profil         | Titre, profession, spécialité, ville, présentation, photo, expériences, formations, compétences recommandables, disponibilité, vues du profil.                                                       |
+| Réseau         | Invitations, acceptation / refus, relations, suggestions (même profession, même ville).                                                                                                              |
+| Fil            | Publications (texte + image) modifiables, réactions, commentaires, republication, enregistrement, mots-dièse, signalement. Encarts autour du fil. Onglets « Mon réseau » et « Toute la communauté ». |
+| Organismes     | Pages d’hôpitaux, cliniques, cabinets, pharmacies, laboratoires, facultés, ordres, industrie… validées par l’équipe Shita. Abonnement, publication au nom de la page.                                |
+| Offres         | Postes, gardes, remplacements, stages publiés par les pages validées. Candidature (retirable) visible des seuls administrateurs de la page ; modification, clôture, réouverture.                     |
+| Messagerie     | Conversations privées, réservées aux relations.                                                                                                                                                      |
+| Notifications  | Invitations, réactions, candidatures, validation du compte.                                                                                                                                          |
+| Recherche      | Membres, organismes, offres et publications, filtre par profession.                                                                                                                                  |
+| Administration | Vérification des membres et des pages, annuaire des membres (suspension, rétablissement), traitement des signalements (`/admin/...`).                                                                |
+| Mobile         | Application installable (PWA) : barre d’onglets sur téléphone, icônes, écran hors connexion.                                                                                                         |
 
 Le détail de chaque action possible, acteur par acteur, est dans
 [docs/cas-d-usage.md](docs/cas-d-usage.md).
@@ -90,6 +90,6 @@ npm run types:check    # vue-tsc
 - Notifications push et messagerie temps réel (Laravel Reverb) à la place de l’actualisation
   périodique.
 - Pièces justificatives à l’inscription (carte professionnelle, attestation d’étudiant).
-- Blocage d’un membre, repartage d’une publication, offres enregistrées.
+- Blocage d’un membre, groupes, événements, réponses aux commentaires.
 - Arabe et anglais (les textes sont aujourd’hui en français dans les composants).
 - Connexion unique avec les autres marques Shita.

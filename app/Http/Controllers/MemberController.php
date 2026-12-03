@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Connection;
 use App\Models\Education;
 use App\Models\Experience;
 use App\Models\Post;
+use App\Models\ProfileView;
+use App\Models\Skill;
 use App\Models\User;
 use App\Support\PostFeed;
 use App\Support\Present;
@@ -23,6 +26,15 @@ class MemberController extends Controller
 
         $connection = $viewer->is($user) ? null : $viewer->connectionWith($user);
 
+        if (! $viewer->is($user)) {
+            ProfileView::query()->updateOrCreate(
+                ['viewer_id' => $viewer->id, 'viewed_id' => $user->id, 'viewed_on' => now()->toDateString()],
+                ['updated_at' => now()],
+            );
+        }
+
+        $canEndorse = $connection?->status === Connection::ACCEPTED;
+
         $posts = PostFeed::query($viewer)->where('user_id', $user->id)->limit(10)->get();
 
         return Inertia::render('members/Show', [
@@ -33,7 +45,16 @@ class MemberController extends Controller
                 'connections_count' => count($user->connectionIds()),
                 'mutual_count' => $viewer->is($user) ? 0 : count(array_intersect($viewer->connectionIds(), $user->connectionIds())),
             ],
-            'skills' => $user->skills->pluck('name')->all(),
+            'skills' => $user->skills()->withCount('endorsers')
+                ->withExists(['endorsers as endorsed' => fn ($q) => $q->where('users.id', $viewer->id)])->get()
+                ->map(fn (Skill $skill): array => [
+                    'id' => $skill->id,
+                    'name' => $skill->name,
+                    'endorsements' => (int) $skill->getAttribute('endorsers_count'),
+                    'endorsed' => (bool) $skill->getAttribute('endorsed'),
+                ])->all(),
+            'canEndorse' => $canEndorse,
+            'profileViews' => $viewer->is($user) ? $user->profileViewsCount() : null,
             'experiences' => $user->experiences->map(fn (Experience $e): array => self::experience($e))->all(),
             'educations' => $user->educations->map(fn (Education $e): array => self::education($e))->all(),
             'posts' => $posts->map(fn (Post $post): array => Present::post($post, $viewer))->all(),

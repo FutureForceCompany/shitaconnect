@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AccountStatus;
+use App\Enums\Availability;
 use App\Enums\Profession;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -44,13 +45,14 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property int|null $reviewed_by
  * @property string|null $rejection_reason
  * @property bool $is_admin
+ * @property Availability|null $availability
  * @property-read string|null $avatar
  * @property-read Collection<int, Experience> $experiences
  * @property-read Collection<int, Education> $educations
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'profession', 'specialty', 'license_number', 'city', 'phone', 'headline', 'bio', 'avatar_path'])]
+#[Fillable(['name', 'email', 'password', 'profession', 'specialty', 'license_number', 'city', 'phone', 'headline', 'bio', 'avatar_path', 'availability'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -74,6 +76,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'status' => AccountStatus::class,
             'reviewed_at' => 'datetime',
             'is_admin' => 'boolean',
+            'availability' => Availability::class,
             /* @chisel-2fa */
             'two_factor_confirmed_at' => 'datetime',
             /* @end-chisel-2fa */
@@ -112,6 +115,27 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function educations(): HasMany
     {
         return $this->hasMany(Education::class)->orderByDesc('end_year');
+    }
+
+    /**
+     * Ids of saved posts or job offers.
+     *
+     * @return list<int>
+     */
+    public function savedIds(string $type): array
+    {
+        return array_values(array_map(intval(...), SavedItem::query()->where('user_id', $this->id)
+            ->where('item_type', $type)->latest('id')->pluck('item_id')->all()));
+    }
+
+    /**
+     * Distinct members who opened this profile over the last 90 days.
+     */
+    public function profileViewsCount(): int
+    {
+        return ProfileView::query()->where('viewed_id', $this->id)
+            ->where('viewed_on', '>=', now()->subDays(90)->toDateString())
+            ->distinct()->count('viewer_id');
     }
 
     /**

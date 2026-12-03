@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { LogOut, Settings, ShieldCheck, UserRound } from '@lucide/vue';
+import {
+    Bookmark,
+    LogOut,
+    Settings,
+    ShieldCheck,
+    UserRound,
+} from '@lucide/vue';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -9,6 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
 import { logout } from '@/routes';
+import saved from '@/routes/saved';
 import verifications from '@/routes/admin/verifications';
 import members from '@/routes/members';
 import { edit } from '@/routes/profile';
@@ -42,6 +49,12 @@ const page = usePage();
             >
                 <UserRound class="mr-2 h-4 w-4" />
                 Mon profil
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="user.status === 'approved'" :as-child="true">
+            <Link class="block w-full cursor-pointer" :href="saved.index()">
+                <Bookmark class="mr-2 h-4 w-4" />
+                Éléments enregistrés
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem

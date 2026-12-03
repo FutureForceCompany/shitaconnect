@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ArrowLeft, CircleCheck } from '@lucide/vue';
+import { ArrowLeft, Bookmark, CircleCheck } from '@lucide/vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import MemberRow from '@/components/connect/MemberRow.vue';
 import Panel from '@/components/connect/Panel.vue';
@@ -12,11 +12,13 @@ import { Label } from '@/components/ui/label';
 import { longDate, timeAgo } from '@/lib/format';
 import routes from '@/routes/jobs';
 import organizations from '@/routes/organizations';
+import saved from '@/routes/saved';
 import type { Job, Member } from '@/types';
 
 const props = defineProps<{
     job: Job;
     isAdmin: boolean;
+    isSaved: boolean;
     hasApplied: boolean;
     applications:
         | {
@@ -38,6 +40,13 @@ const close = () => {
         router.patch(routes.close(props.job.id).url);
     }
 };
+
+const toggleSaved = () =>
+    router.post(
+        saved.toggle().url,
+        { item_type: 'job', item_id: props.job.id },
+        { preserveScroll: true },
+    );
 
 const reopen = () => router.patch(routes.reopen(props.job.id).url);
 
@@ -99,6 +108,20 @@ const withdraw = () => {
                         </template>
                     </p>
                 </div>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    :aria-pressed="isSaved"
+                    @click="toggleSaved"
+                >
+                    <Bookmark
+                        class="size-4"
+                        :class="isSaved ? 'fill-current' : ''"
+                    />
+                    <span class="hidden sm:inline">
+                        {{ isSaved ? 'Enregistrée' : 'Enregistrer' }}
+                    </span>
+                </Button>
             </div>
 
             <p

@@ -2,12 +2,14 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Availability;
 use App\Enums\ContractType;
 use App\Enums\OrganizationType;
 use App\Enums\Profession;
 use App\Models\Connection;
 use App\Models\Conversation;
 use App\Models\Organization;
+use App\Models\ProfileView;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -86,14 +88,28 @@ class DatabaseSeeder extends Seeder
             'created_at' => now()->subHours($hoursAgo), 'updated_at' => now()->subHours($hoursAgo),
         ]);
 
-        $first = $post($youssef, "Rappel aux confrères : la campagne de vaccination antigrippale a démarré. Pensez à vérifier vos stocks et la chaîne du froid.\n\nQui a déjà reçu ses doses à Rabat ?", null, 3);
+        $first = $post($youssef, "Rappel aux confrères : la campagne de vaccination antigrippale a démarré. Pensez à vérifier vos stocks et la chaîne du froid.\n\nQui a déjà reçu ses doses à Rabat ? #vaccination #officine", null, 3);
         $first->likers()->attach([$salma->id, $nadia->id]);
         $first->comments()->create(['user_id' => $salma->id, 'body' => 'Merci Youssef. Beaucoup de demandes au cabinet cette semaine.']);
 
         $post($nadia, 'Le laboratoire étend ses horaires de prélèvement : ouverture dès 7 h du lundi au samedi.', $lab, 8);
-        $post($karim, 'La clinique organise une journée de formation aux gestes d’urgence le mois prochain. Ouverte à tous les soignants, inscription auprès du secrétariat.', $clinic, 20);
-        $post($salma, 'Retour du congrès de dermatologie : très bonnes sessions sur la dermatoscopie digitale. Je partage mes notes avec les confrères intéressés.', null, 30);
-        $post($omar, 'Je recherche un stage d’été en médecine interne, de préférence à Fès ou Rabat. Merci pour vos recommandations !', null, 40);
+        $post($karim, 'La clinique organise une journée de formation aux gestes d’urgence le mois prochain. Ouverte à tous les soignants, inscription auprès du secrétariat. #formation #urgences', $clinic, 20);
+        $post($salma, 'Retour du congrès de dermatologie : très bonnes sessions sur la dermatoscopie digitale. Je partage mes notes avec les confrères intéressés. #dermatologie #formation', null, 30);
+        $post($omar, 'Je recherche un stage d’été en médecine interne, de préférence à Fès ou Rabat. Merci pour vos recommandations ! #stage', null, 40);
+
+        $share = $nadia->posts()->create([
+            'body' => 'À faire circuler dans vos équipes. #vaccination', 'shared_post_id' => $first->id, 'is_repost' => true,
+            'created_at' => now()->subHours(2), 'updated_at' => now()->subHours(2),
+        ]);
+        $share->likers()->attach([$karim->id => ['reaction' => 'insightful']]);
+
+        $salma->update(['availability' => Availability::Replacement]);
+        foreach (['Dermatoscopie', 'Dermatologie pédiatrique', 'Laser'] as $name) {
+            $skill = $salma->skills()->create(['name' => $name]);
+            $skill->endorsers()->attach($name === 'Laser' ? [] : [$youssef->id]);
+        }
+        ProfileView::query()->create(['viewer_id' => $youssef->id, 'viewed_id' => $salma->id, 'viewed_on' => now()->toDateString()]);
+        ProfileView::query()->create(['viewer_id' => $hind->id, 'viewed_id' => $salma->id, 'viewed_on' => now()->subDays(2)->toDateString()]);
 
         $clinic->jobOffers()->create([
             'user_id' => $karim->id, 'title' => 'Infirmier(ère) de bloc opératoire', 'contract_type' => ContractType::Permanent,

@@ -21,6 +21,7 @@ import type { Education, Experience, Option } from '@/types';
 const props = defineProps<{
     profile: {
         headline: string | null;
+        availability: string | null;
         profession: string;
         specialty: string | null;
         city: string | null;
@@ -29,6 +30,7 @@ const props = defineProps<{
         avatar: string | null;
     };
     professions: Option[];
+    availabilities: Option[];
     skills: { id: number; name: string }[];
     experiences: Experience[];
     educations: Education[];
@@ -38,6 +40,7 @@ const user = computed(() => usePage().props.auth.user);
 
 const form = useForm<{
     headline: string;
+    availability: string;
     profession: string;
     specialty: string;
     city: string;
@@ -46,6 +49,7 @@ const form = useForm<{
     avatar: File | null;
 }>({
     headline: props.profile.headline ?? '',
+    availability: props.profile.availability ?? '',
     profession: props.profile.profession,
     specialty: props.profile.specialty ?? '',
     city: props.profile.city ?? '',
@@ -214,6 +218,16 @@ const destroy = (url: string) => {
                         placeholder="Ex. Cardiologue · CHU Ibn Sina"
                     />
                     <InputError :message="form.errors.headline" />
+                </div>
+                <div class="grid gap-2 sm:col-span-2">
+                    <Label for="availability">Disponibilité</Label>
+                    <NativeSelect
+                        id="availability"
+                        v-model="form.availability"
+                        :options="availabilities"
+                        placeholder="Ne rien afficher"
+                    />
+                    <InputError :message="form.errors.availability" />
                 </div>
 
                 <div class="grid gap-2">

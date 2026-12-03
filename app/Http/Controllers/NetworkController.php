@@ -6,6 +6,7 @@ use App\Models\Connection;
 use App\Models\User;
 use App\Notifications\ActivityNotification;
 use App\Support\Present;
+use App\Support\Sidebar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,18 +32,7 @@ class NetworkController extends Controller
             ->where(fn ($q) => $q->where('requester_id', $user->id)->orWhere('addressee_id', $user->id))
             ->latest('accepted_at')->get();
 
-        $knownIds = Connection::query()
-            ->where(fn ($q) => $q->where('requester_id', $user->id)->orWhere('addressee_id', $user->id))
-            ->get(['requester_id', 'addressee_id'])
-            ->flatMap(fn (Connection $c): array => [$c->requester_id, $c->addressee_id])
-            ->push($user->id)->unique()->all();
-
-        // Same profession or same city first: the people a member most likely knows.
-        $suggestions = User::query()->approved()->whereNotIn('id', $knownIds)
-            ->orderByRaw('(case when profession = ? then 0 else 1 end), (case when city = ? then 0 else 1 end)', [
-                $user->profession->value, (string) $user->city,
-            ])
-            ->latest('id')->limit(12)->get();
+        $suggestions = Sidebar::suggestions($user, 12);
 
         return Inertia::render('network/Index', [
             'received' => $received->map(fn (Connection $c): array => [

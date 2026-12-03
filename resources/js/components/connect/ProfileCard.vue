@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import { Link, usePage } from '@inertiajs/vue3';
+import { Bookmark, BriefcaseBusiness, Building2 } from '@lucide/vue';
+import { computed } from 'vue';
+import MemberAvatar from '@/components/connect/MemberAvatar.vue';
+import jobs from '@/routes/jobs';
+import me from '@/routes/me';
+import members from '@/routes/members';
+import network from '@/routes/network';
+import organizations from '@/routes/organizations';
+import saved from '@/routes/saved';
+import type { Sidebar } from '@/types';
+
+defineProps<{ stats: Sidebar['stats'] }>();
+
+const user = computed(() => usePage().props.auth.user);
+</script>
+
+<template>
+    <div class="space-y-3">
+        <section class="overflow-hidden rounded-xl border bg-card shadow-xs">
+            <div class="h-14 bg-brand" />
+            <div class="-mt-8 px-4 pb-4 text-center">
+                <Link :href="members.show(user.id)">
+                    <MemberAvatar
+                        :name="user.name"
+                        :src="user.avatar"
+                        size="lg"
+                        class="ring-4 ring-card"
+                    />
+                </Link>
+                <Link
+                    :href="members.show(user.id)"
+                    class="mt-2 block font-semibold hover:underline"
+                >
+                    {{ user.name }}
+                </Link>
+                <p class="text-sm text-muted-foreground">
+                    <template v-if="user.headline">
+                        {{ user.headline }}
+                    </template>
+                    <Link v-else :href="me.edit()" class="hover:underline">
+                        Complétez votre profil
+                    </Link>
+                </p>
+            </div>
+            <dl class="border-t px-4 py-3 text-sm">
+                <Link
+                    :href="network.index()"
+                    class="flex justify-between py-1 hover:underline"
+                >
+                    <dt class="text-muted-foreground">Relations</dt>
+                    <dd class="font-semibold text-brand-ink">
+                        {{ stats.connections }}
+                    </dd>
+                </Link>
+                <Link
+                    :href="me.views()"
+                    class="flex justify-between py-1 hover:underline"
+                >
+                    <dt class="text-muted-foreground">Vues du profil</dt>
+                    <dd class="font-semibold text-brand-ink">
+                        {{ stats.profile_views }}
+                    </dd>
+                </Link>
+                <Link
+                    :href="members.show(user.id)"
+                    class="flex justify-between py-1 hover:underline"
+                >
+                    <dt class="text-muted-foreground">Publications</dt>
+                    <dd class="font-semibold text-brand-ink">
+                        {{ stats.posts }}
+                    </dd>
+                </Link>
+            </dl>
+        </section>
+
+        <nav
+            class="rounded-xl border bg-card p-2 text-sm shadow-xs"
+            aria-label="Raccourcis"
+        >
+            <Link
+                :href="saved.index()"
+                class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+            >
+                <Bookmark class="size-4 text-muted-foreground" />
+                Éléments enregistrés
+                <span class="ml-auto text-xs text-muted-foreground">
+                    {{ stats.saved || '' }}
+                </span>
+            </Link>
+            <Link
+                :href="jobs.mine()"
+                class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+            >
+                <BriefcaseBusiness class="size-4 text-muted-foreground" />
+                Mes candidatures
+            </Link>
+            <Link
+                :href="organizations.index()"
+                class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+            >
+                <Building2 class="size-4 text-muted-foreground" />
+                Organismes
+            </Link>
+        </nav>
+    </div>
+</template>

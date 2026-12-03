@@ -27,6 +27,7 @@ class Present
             'specialty' => $user->specialty,
             'city' => $user->city,
             'avatar' => $user->avatar,
+            'availability' => $user->availability?->label(),
         ];
     }
 
@@ -48,8 +49,7 @@ class Present
     }
 
     /**
-     * Expects author, organization, comments.author loaded, plus likers_count,
-     * comments_count and the liked_by_viewer exists-flag.
+     * Expects the relations and aggregates PostFeed::query() loads.
      *
      * @return array<string, mixed>
      */
@@ -64,7 +64,11 @@ class Present
             'organization' => $post->organization ? self::organization($post->organization) : null,
             'likes_count' => (int) ($post->likers_count ?? 0),
             'comments_count' => (int) ($post->comments_count ?? 0),
-            'liked' => (bool) ($post->liked_by_viewer ?? false),
+            'reposts_count' => (int) ($post->reposts_count ?? 0),
+            'reaction' => $post->getAttribute('viewer_reaction'),
+            'saved' => (bool) ($post->saved_by_viewer ?? false),
+            'is_repost' => $post->is_repost,
+            'shared' => self::sharedPost($post),
             'edited' => $post->edited_at !== null,
             'can_edit' => $post->user_id === $viewer->id,
             'can_delete' => $post->user_id === $viewer->id || $viewer->is_admin,
@@ -75,6 +79,30 @@ class Present
                 'author' => self::member($comment->author),
                 'can_delete' => $comment->user_id === $viewer->id || $viewer->is_admin,
             ])->all(),
+        ];
+    }
+
+    /**
+     * The original of a repost. Null when this is not a repost, or when the
+     * original was deleted or its author is no longer verified.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function sharedPost(Post $post): ?array
+    {
+        $shared = $post->sharedPost;
+
+        if ($shared === null || ! $shared->author->isApproved()) {
+            return null;
+        }
+
+        return [
+            'id' => $shared->id,
+            'body' => $shared->body,
+            'image' => $shared->imageUrl(),
+            'created_at' => $shared->created_at->toIso8601String(),
+            'author' => self::member($shared->author),
+            'organization' => $shared->organization ? self::organization($shared->organization) : null,
         ];
     }
 

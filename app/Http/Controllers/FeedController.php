@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Support\PostFeed;
 use App\Support\Present;
+use App\Support\Sidebar;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,7 +18,9 @@ class FeedController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $scope = $request->query('scope') === 'all' ? 'all' : 'network';
+        $tag = mb_strtolower(ltrim(trim((string) $request->query('tag')), '#'));
+        // A hashtag is followed across the whole community.
+        $scope = $tag !== '' || $request->query('scope') === 'all' ? 'all' : 'network';
 
         $query = PostFeed::query($user);
 
@@ -30,19 +33,21 @@ class FeedController extends Controller
                 ->orWhereIn('organization_id', $organizationIds));
         }
 
+        if ($tag !== '') {
+            $query->whereHas('tags', fn (Builder $q) => $q->where('tag', $tag));
+        }
+
         $posts = $query->simplePaginate(15)->withQueryString();
 
         return Inertia::render('Feed', [
             'scope' => $scope,
+            'tag' => $tag !== '' ? $tag : null,
             'posts' => array_map(fn (Post $post): array => Present::post($post, $user), $posts->items()),
             'nextPageUrl' => $posts->nextPageUrl(),
             'previousPageUrl' => $posts->previousPageUrl(),
             'postAs' => $user->administeredOrganizations()->approved()->get()
                 ->map(fn ($organization): array => Present::organization($organization))->all(),
-            'stats' => [
-                'connections' => count($user->connectionIds()),
-                'posts' => $user->posts()->count(),
-            ],
+            'sidebar' => Sidebar::for($user),
         ]);
     }
 }

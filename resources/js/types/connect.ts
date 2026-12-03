@@ -6,6 +6,8 @@ export type Member = {
     specialty: string | null;
     city: string | null;
     avatar: string | null;
+    /** Label of what the member is open to, e.g. replacements. */
+    availability: string | null;
 };
 
 export type Organization = {
@@ -27,6 +29,30 @@ export type PostComment = {
     can_delete: boolean;
 };
 
+export type ReactionKind = 'like' | 'bravo' | 'support' | 'insightful';
+
+export type SharedPost = {
+    id: number;
+    body: string;
+    image: string | null;
+    created_at: string;
+    author: Member;
+    organization: Organization | null;
+};
+
+export type Sidebar = {
+    stats: {
+        connections: number;
+        profile_views: number;
+        posts: number;
+        saved: number;
+    };
+    suggestions: Member[];
+    organizations: Organization[];
+    jobs: Job[];
+    trends: { tag: string; posts: number }[];
+};
+
 export type Post = {
     id: number;
     body: string;
@@ -36,7 +62,12 @@ export type Post = {
     organization: Organization | null;
     likes_count: number;
     comments_count: number;
-    liked: boolean;
+    reposts_count: number;
+    reaction: ReactionKind | null;
+    saved: boolean;
+    is_repost: boolean;
+    /** Original of a repost; null when it is gone or this is not a repost. */
+    shared: SharedPost | null;
     edited: boolean;
     can_edit: boolean;
     can_delete: boolean;
