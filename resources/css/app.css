@@ -71,7 +71,7 @@
 :root {
     /* ShitaConnect accent: amber #FFC23D. brand-ink is the readable text variant. */
     --brand: #ffc23d;
-    --brand-ink: oklch(0.52 0.12 72);
+    --brand-ink: #b26f00;
     --brand-soft: oklch(0.96 0.045 90);
     --background: oklch(0.972 0.004 85);
     --foreground: oklch(0.145 0 0);

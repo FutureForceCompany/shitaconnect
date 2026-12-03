@@ -6,8 +6,12 @@
  * assets and icons are, which is enough to make the app installable, fast to
  * start, and to show a proper offline screen.
  */
-const CACHE = 'shitaconnect-static-v1';
-const PRECACHE = ['/offline.html', '/favicon.svg', '/icons/icon-192.png'];
+const CACHE = 'shitaconnect-static-v2';
+const PRECACHE = [
+    '/offline.html',
+    '/favicon.svg',
+    '/icons/android-chrome-192x192.png',
+];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));

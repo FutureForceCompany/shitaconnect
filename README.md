@@ -85,8 +85,6 @@ npm run types:check    # vue-tsc
 
 ## À faire ensuite
 
-- Remplacer le logo provisoire (`resources/js/components/AppLogoIcon.vue`, `public/favicon.svg`,
-  `public/icons/`) par le pack officiel ShitaConnect.
 - Notifications push et messagerie temps réel (Laravel Reverb) à la place de l’actualisation
   périodique.
 - Pièces justificatives à l’inscription (carte professionnelle, attestation d’étudiant).

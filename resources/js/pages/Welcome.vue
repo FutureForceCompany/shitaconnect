@@ -7,7 +7,7 @@ import {
     ShieldCheck,
     Users,
 } from '@lucide/vue';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import AppLogoFull from '@/components/AppLogoFull.vue';
 import { Button } from '@/components/ui/button';
 import { login, register } from '@/routes';
 
@@ -48,13 +48,7 @@ const features = [
             class="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4"
         >
             <div class="flex items-center gap-2">
-                <AppLogoIcon class="size-10" />
-                <span
-                    class="font-[family-name:var(--font-display)] text-xl leading-none"
-                >
-                    <span class="font-extrabold">SHITA</span
-                    ><span class="font-semibold text-brand-ink">Connect</span>
-                </span>
+                <AppLogoFull tagline class="h-10 w-auto" />
             </div>
             <Button variant="outline" as-child>
                 <Link :href="login()">Se connecter</Link>
