@@ -13,6 +13,7 @@ import type { LucideIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
+import MessageDock from '@/components/connect/MessageDock.vue';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -241,6 +242,11 @@ const submitSearch = () => {
                 </Link>
             </div>
         </nav>
+
+        <MessageDock
+            v-if="nav.length && !page.url.startsWith('/messages')"
+            :me="{ name: user.name, avatar: user.avatar ?? null }"
+        />
 
         <Toaster />
     </div>

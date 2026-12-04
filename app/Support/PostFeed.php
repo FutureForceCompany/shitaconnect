@@ -25,7 +25,7 @@ class PostFeed
             ->whereNotIn('posts.user_id', $blocked)
             ->whereHas('author', fn (Builder $q) => $q->approved())
             ->where(fn (Builder $q) => $q->whereNull('posts.group_id')->orWhereIn('posts.group_id', $viewer->groupIds()))
-            ->with(['author', 'organization', 'group', 'media', 'mentionedUsers', 'poll.options' => fn ($q) => $q->withCount('votes'),
+            ->with(['author', 'organization', 'group', 'subject', 'media', 'mentionedUsers', 'poll.options' => fn ($q) => $q->withCount('votes'),
                 'comments' => fn ($q) => $q->whereNotIn('user_id', $blocked)->with(['author', 'mentionedUsers'])->withCount('likers')
                     ->withExists(['likers as liked_by_viewer' => fn ($l) => $l->where('users.id', $viewer->id)]), 'sharedPost' => fn ($q) => $q->whereNotIn('user_id', $blocked), 'sharedPost.author', 'sharedPost.organization', 'sharedPost.media', 'sharedPost.mentionedUsers'])
             ->withCount(['likers', 'comments' => fn ($q) => $q->whereNotIn('user_id', $blocked), 'reposts'])

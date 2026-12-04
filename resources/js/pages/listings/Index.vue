@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { Plus, Store } from '@lucide/vue';
 import { reactive } from 'vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import Pager from '@/components/connect/Pager.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -78,14 +78,14 @@ const apply = () => router.get(routes.index().url, filters);
                 placeholder="Mot-clé"
                 aria-label="Mot-clé"
             />
-            <NativeSelect
+            <SelectField
                 v-model="filters.category"
                 :options="categories"
                 placeholder="Toutes les catégories"
                 aria-label="Catégorie"
                 @change="apply"
             />
-            <NativeSelect
+            <SelectField
                 v-model="filters.region"
                 :options="regions"
                 placeholder="Toutes les régions"

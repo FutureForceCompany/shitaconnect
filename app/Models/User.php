@@ -101,6 +101,22 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * While e-mail confirmation is switched off (no mail server yet), every
+     * address counts as confirmed: the Shita team's approval is the gate.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        return ! config('app.require_email_verification') || $this->email_verified_at !== null;
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        if (config('app.require_email_verification')) {
+            parent::sendEmailVerificationNotification();
+        }
+    }
+
+    /**
      * Ids of the members hidden from this one: those they blocked and those
      * who blocked them.
      *

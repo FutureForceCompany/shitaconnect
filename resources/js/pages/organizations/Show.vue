@@ -15,7 +15,7 @@ import {
 import LocationMap from '@/components/connect/LocationMap.vue';
 import JobRow from '@/components/connect/JobRow.vue';
 import MemberRow from '@/components/connect/MemberRow.vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import Panel from '@/components/connect/Panel.vue';
 import PostCard from '@/components/connect/PostCard.vue';
@@ -308,7 +308,7 @@ const removeAdmin = (member: Member) => {
                 class="mt-4 flex gap-2 border-t pt-4"
                 @submit.prevent="addAdmin"
             >
-                <NativeSelect
+                <SelectField
                     v-model="adminForm.user_id"
                     :options="candidates"
                     placeholder="Ajouter une de vos relations…"

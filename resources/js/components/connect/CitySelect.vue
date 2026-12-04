@@ -1,72 +1,61 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import SelectBox from '@/components/connect/SelectBox.vue';
+import type { SelectOption } from '@/components/connect/SelectBox.vue';
 import { loadRegions } from '@/lib/cities';
 import type { City, Region } from '@/lib/cities';
 
+/** City of the reference list, searchable and grouped by region. */
 const model = defineModel<string | null>({ default: '' });
 
 const props = defineProps<{
-    /** Label of the empty choice; omit to force a choice. */
+    /** Text of the empty field; with it the choice can be emptied again. */
     placeholder?: string;
     /** Only list the cities of this region. */
     region?: string | null;
+    required?: boolean;
+    id?: string;
+    name?: string;
 }>();
 
-const emit = defineEmits<{ picked: [city: City | null] }>();
+const emit = defineEmits<{ picked: [city: City | null]; change: [] }>();
 
 const regions = ref<Region[]>([]);
 
 onMounted(async () => (regions.value = await loadRegions()));
 
-const visible = computed(() =>
-    props.region
-        ? regions.value.filter((entry) => entry.region === props.region)
-        : regions.value,
-);
-
-// A value saved before the reference list existed stays selectable.
-const legacy = computed(
-    () =>
-        !!model.value &&
-        regions.value.length > 0 &&
-        !regions.value.some((entry) =>
-            entry.cities.some((city) => city.name === model.value),
+const options = computed<SelectOption[]>(() =>
+    regions.value
+        .filter((entry) => !props.region || entry.region === props.region)
+        .flatMap((entry) =>
+            entry.cities.map((city) => ({
+                value: city.name,
+                label: city.name,
+                group: entry.region,
+            })),
         ),
 );
 
-const onChange = () =>
+const onChange = () => {
     emit(
         'picked',
         regions.value
             .flatMap((entry) => entry.cities)
             .find((city) => city.name === model.value) ?? null,
     );
+    emit('change');
+};
 </script>
 
 <template>
-    <select
+    <SelectBox
+        :id="id"
         v-model="model"
-        class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm dark:bg-card"
+        :name="name"
+        :options="options"
+        :placeholder="placeholder ?? 'Choisir une ville…'"
+        :clearable="!required"
+        searchable
         @change="onChange"
-    >
-        <option value="">{{ placeholder ?? 'Choisir une ville…' }}</option>
-        <option v-if="legacy" :value="model">{{ model }}</option>
-        <!-- Keeps the saved value selected while the list loads. -->
-        <option v-if="model && !regions.length" :value="model">
-            {{ model }}
-        </option>
-        <optgroup
-            v-for="entry in visible"
-            :key="entry.region"
-            :label="entry.region"
-        >
-            <option
-                v-for="city in entry.cities"
-                :key="city.name"
-                :value="city.name"
-            >
-                {{ city.name }}
-            </option>
-        </optgroup>
-    </select>
+    />
 </template>

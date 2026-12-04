@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import FilePicker from '@/components/connect/FilePicker.vue';
+import DatePicker from '@/components/connect/DatePicker.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import CitySelect from '@/components/connect/CitySelect.vue';
 import LocationMap from '@/components/connect/LocationMap.vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import type { City } from '@/lib/cities';
 import Panel from '@/components/connect/Panel.vue';
 import TextArea from '@/components/connect/TextArea.vue';
@@ -114,7 +116,7 @@ const submit = () =>
                 </div>
                 <div class="grid gap-2">
                     <Label for="type">Type</Label>
-                    <NativeSelect
+                    <SelectField
                         id="type"
                         v-model="form.type"
                         :options="types"
@@ -195,7 +197,7 @@ const submit = () =>
                 </div>
                 <div class="grid gap-2">
                     <Label for="duty">De garde jusqu’au (facultatif)</Label>
-                    <Input id="duty" v-model="form.on_duty_until" type="date" />
+                    <DatePicker id="duty" v-model="form.on_duty_until" />
                     <p class="text-xs text-muted-foreground">
                         Pharmacie ou cabinet de garde : signalé dans l’annuaire
                         jusqu’à cette date.
@@ -226,16 +228,12 @@ const submit = () =>
                 </div>
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="logo">Logo</Label>
-                    <input
+                    <FilePicker
                         id="logo"
-                        type="file"
-                        accept="image/*"
-                        class="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5"
-                        @change="
-                            form.logo =
-                                ($event.target as HTMLInputElement)
-                                    .files?.[0] ?? null
-                        "
+                        v-model="form.logo"
+                        :current="organization?.logo"
+                        label="Choisir un logo"
+                        hint="Image carrée de préférence, 4 Mo au plus."
                     />
                     <InputError :message="form.errors.logo" />
                 </div>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import FilePicker from '@/components/connect/FilePicker.vue';
 import CitySelect from '@/components/connect/CitySelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import { Form, Head } from '@inertiajs/vue3';
 import { ShieldCheck } from '@lucide/vue';
 import { ref } from 'vue';
@@ -71,22 +73,14 @@ const city = ref('');
             <div class="grid gap-5 sm:grid-cols-2">
                 <div class="grid gap-2">
                     <Label for="profession">Profession</Label>
-                    <select
+                    <SelectField
                         id="profession"
                         v-model="profession"
                         name="profession"
+                        :options="professions"
+                        placeholder="Choisir…"
                         required
-                        class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm dark:bg-card"
-                    >
-                        <option value="" disabled>Choisir…</option>
-                        <option
-                            v-for="option in professions"
-                            :key="option.value"
-                            :value="option.value"
-                        >
-                            {{ option.label }}
-                        </option>
-                    </select>
+                    />
                     <InputError :message="errors.profession" />
                 </div>
 
@@ -141,13 +135,14 @@ const city = ref('');
 
             <div class="grid gap-2">
                 <Label for="proof">Pièce justificative (facultatif)</Label>
-                <input
+                <FilePicker
                     id="proof"
-                    type="file"
                     name="proof"
+                    shape="document"
                     accept="application/pdf,image/jpeg,image/png,image/webp"
+                    :max-mb="5"
+                    label="Joindre un justificatif"
                     aria-describedby="proof-help"
-                    class="w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5"
                 />
                 <p id="proof-help" class="text-xs text-muted-foreground">
                     Carte professionnelle, attestation d’inscription à l’Ordre

@@ -25,6 +25,7 @@ import MentionInput from '@/components/connect/MentionInput.vue';
 import PostBody from '@/components/connect/PostBody.vue';
 import PostMedia from '@/components/connect/PostMedia.vue';
 import PostPoll from '@/components/connect/PostPoll.vue';
+import PostSubject from '@/components/connect/PostSubject.vue';
 import ReportDialog from '@/components/connect/ReportDialog.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -303,6 +304,7 @@ const removeComment = (id: number) =>
 
         <PostMedia :images="post.images" :document="post.document" />
         <PostPoll v-if="post.poll" :poll="post.poll" />
+        <PostSubject v-if="post.subject" :subject="post.subject" />
 
         <div v-if="post.is_repost" class="px-4 pb-3">
             <div

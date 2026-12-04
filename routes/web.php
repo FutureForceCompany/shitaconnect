@@ -130,6 +130,8 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::post('events/{event}/attend', [EventController::class, 'attend'])->whereNumber('event')->name('events.attend');
 
     Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('messages/dock', [MessageController::class, 'dock'])->name('messages.dock');
+    Route::get('messages/{conversation}/thread', [MessageController::class, 'thread'])->name('messages.thread');
     Route::get('messages/{conversation}', [MessageController::class, 'show'])->name('messages.show');
     Route::post('messages/with/{user}', [MessageController::class, 'start'])->name('messages.start');
 

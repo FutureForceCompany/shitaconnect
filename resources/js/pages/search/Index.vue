@@ -9,7 +9,7 @@ import GroupRow from '@/components/connect/GroupRow.vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
 import MemberRow from '@/components/connect/MemberRow.vue';
 import CitySelect from '@/components/connect/CitySelect.vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import OrganizationRow from '@/components/connect/OrganizationRow.vue';
 import Panel from '@/components/connect/Panel.vue';
 import { Button } from '@/components/ui/button';
@@ -74,7 +74,7 @@ const pickRegion = () => {
                     placeholder="Nom, spécialité, ville, offre, mot-clé…"
                     aria-label="Rechercher"
                 />
-                <NativeSelect
+                <SelectField
                     v-model="filters.profession"
                     :options="professions"
                     placeholder="Toutes les professions"
@@ -82,7 +82,7 @@ const pickRegion = () => {
                     @change="apply"
                 />
                 <Button type="submit">Rechercher</Button>
-                <NativeSelect
+                <SelectField
                     v-model="filters.region"
                     :options="regions"
                     placeholder="Toutes les régions"

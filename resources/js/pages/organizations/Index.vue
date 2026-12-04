@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { Building2, Plus } from '@lucide/vue';
 import { reactive } from 'vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import OrganizationRow from '@/components/connect/OrganizationRow.vue';
 import Pager from '@/components/connect/Pager.vue';
 import Panel from '@/components/connect/Panel.vue';
@@ -62,7 +62,7 @@ const apply = () =>
                     placeholder="Nom ou ville"
                     aria-label="Nom ou ville"
                 />
-                <NativeSelect
+                <SelectField
                     v-model="filters.type"
                     :options="types"
                     placeholder="Tous les types"

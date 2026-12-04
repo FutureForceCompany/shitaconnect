@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { CalendarRange, Plus } from '@lucide/vue';
 import { reactive } from 'vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import Pager from '@/components/connect/Pager.vue';
 import Panel from '@/components/connect/Panel.vue';
 import { Badge } from '@/components/ui/badge';
@@ -78,14 +78,14 @@ const apply = () => router.get(routes.index().url, filters);
                 class="mb-4 grid gap-2 sm:grid-cols-2"
                 @submit.prevent="apply"
             >
-                <NativeSelect
+                <SelectField
                     v-model="filters.profession"
                     :options="professions"
                     placeholder="Toutes les professions"
                     aria-label="Profession"
                     @change="apply"
                 />
-                <NativeSelect
+                <SelectField
                     v-model="filters.region"
                     :options="regions"
                     placeholder="Toutes les régions"

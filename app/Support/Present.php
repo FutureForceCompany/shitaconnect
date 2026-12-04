@@ -78,6 +78,7 @@ class Present
             'saved' => (bool) ($post->saved_by_viewer ?? false),
             'is_repost' => $post->is_repost,
             'shared' => self::sharedPost($post),
+            'subject' => Announcement::card($post),
             'edited' => $post->edited_at !== null,
             'can_edit' => $post->user_id === $viewer->id,
             'can_delete' => $post->user_id === $viewer->id || $viewer->is_admin,

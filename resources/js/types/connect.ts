@@ -117,6 +117,16 @@ export type Sidebar = {
     events: EventItem[];
 };
 
+export type PostSubject = {
+    kind: 'event' | 'job' | 'listing' | 'replacement';
+    title: string;
+    details: string[];
+    url: string;
+    action: string;
+    image: string | null;
+    closed: boolean;
+};
+
 export type Post = {
     id: number;
     body: string;
@@ -137,6 +147,8 @@ export type Post = {
     is_repost: boolean;
     /** Original of a repost; null when it is gone or this is not a repost. */
     shared: SharedPost | null;
+    /** Event, job offer, classified or replacement announced by the post. */
+    subject: PostSubject | null;
     edited: boolean;
     can_edit: boolean;
     can_delete: boolean;

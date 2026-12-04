@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import FilePicker from '@/components/connect/FilePicker.vue';
 import CitySelect from '@/components/connect/CitySelect.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Clock, ShieldX } from '@lucide/vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -113,7 +114,7 @@ const submit = () =>
             </p>
             <div class="grid gap-2">
                 <Label for="profession">Profession</Label>
-                <NativeSelect
+                <SelectField
                     id="profession"
                     v-model="form.profession"
                     :options="professions"
@@ -145,16 +146,13 @@ const submit = () =>
                             : 'Carte professionnelle, attestation de l’Ordre ou diplôme (PDF ou photo, 5 Mo au plus). Vue uniquement par l’équipe Shita, supprimée après vérification.'
                     }}
                 </p>
-                <input
+                <FilePicker
                     id="proof"
-                    type="file"
+                    v-model="form.proof"
+                    shape="document"
                     accept="application/pdf,image/jpeg,image/png,image/webp"
-                    class="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5"
-                    @change="
-                        form.proof =
-                            ($event.target as HTMLInputElement).files?.[0] ??
-                            null
-                    "
+                    :max-mb="5"
+                    label="Joindre un justificatif"
                 />
                 <InputError :message="form.errors.proof" />
             </div>

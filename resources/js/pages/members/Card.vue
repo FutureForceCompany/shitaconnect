@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Head, usePage } from '@inertiajs/vue3';
-import { BadgeCheck, Printer, Share2 } from '@lucide/vue';
+import { BadgeCheck, Printer } from '@lucide/vue';
 import QRCode from 'qrcode';
 import { computed, onMounted, ref } from 'vue';
-import { toast } from 'vue-sonner';
 import AppLogoFull from '@/components/AppLogoFull.vue';
+import ShareButton from '@/components/connect/ShareButton.vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import { Button } from '@/components/ui/button';
 import members from '@/routes/members';
@@ -21,19 +21,6 @@ onMounted(async () => {
         color: { dark: '#0b1a2e', light: '#ffffff' },
     });
 });
-
-const share = async () => {
-    try {
-        if (navigator.share) {
-            await navigator.share({ title: user.value.name, url: link.value });
-        } else {
-            await navigator.clipboard.writeText(link.value);
-            toast.success('Lien copié.');
-        }
-    } catch {
-        // Share sheet dismissed.
-    }
-};
 
 const print = () => window.print();
 </script>
@@ -82,7 +69,11 @@ const print = () => window.print();
         </section>
 
         <div class="flex justify-center gap-2 print:hidden">
-            <Button @click="share"><Share2 class="size-4" /> Partager</Button>
+            <ShareButton
+                variant="default"
+                :url="members.show(user.id).url"
+                :text="`Retrouvez ${user.name} sur ShitaConnect, le réseau des professionnels de santé :`"
+            />
             <Button variant="outline" @click="print">
                 <Printer class="size-4" /> Imprimer
             </Button>

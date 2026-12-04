@@ -6,7 +6,7 @@ import CitySelect from '@/components/connect/CitySelect.vue';
 import DirectoryMap from '@/components/connect/DirectoryMap.vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import Panel from '@/components/connect/Panel.vue';
 import { Badge } from '@/components/ui/badge';
 import { directory } from '@/routes';
@@ -85,14 +85,14 @@ const pins = computed(() =>
             class="grid gap-2 rounded-xl border bg-card p-3 shadow-xs sm:grid-cols-3"
             @submit.prevent="apply"
         >
-            <NativeSelect
+            <SelectField
                 v-model="filters.type"
                 :options="types"
                 placeholder="Tous les types"
                 aria-label="Type"
                 @change="apply"
             />
-            <NativeSelect
+            <SelectField
                 v-model="filters.region"
                 :options="regions"
                 placeholder="Toutes les régions"

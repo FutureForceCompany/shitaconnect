@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ShieldCheck } from '@lucide/vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import Panel from '@/components/connect/Panel.vue';
 import TextArea from '@/components/connect/TextArea.vue';
 import InputError from '@/components/InputError.vue';
@@ -36,7 +36,7 @@ const submit = () => form.post(routes.store().url);
             <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submit">
                 <div class="grid gap-2">
                     <Label for="profession">Profession visée</Label>
-                    <NativeSelect
+                    <SelectField
                         id="profession"
                         v-model="form.profession"
                         :options="professions"

@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import DatePicker from '@/components/connect/DatePicker.vue';
 import CitySelect from '@/components/connect/CitySelect.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import Panel from '@/components/connect/Panel.vue';
 import TextArea from '@/components/connect/TextArea.vue';
 import InputError from '@/components/InputError.vue';
@@ -56,7 +57,7 @@ const submit = () =>
             <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submit">
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="organization">Organisme</Label>
-                    <NativeSelect
+                    <SelectField
                         id="organization"
                         v-model="form.organization_id"
                         :options="
@@ -77,7 +78,7 @@ const submit = () =>
                 </div>
                 <div class="grid gap-2">
                     <Label for="contract">Type de contrat</Label>
-                    <NativeSelect
+                    <SelectField
                         id="contract"
                         v-model="form.contract_type"
                         :options="contractTypes"
@@ -88,7 +89,7 @@ const submit = () =>
                 </div>
                 <div class="grid gap-2">
                     <Label for="profession">Profession recherchée</Label>
-                    <NativeSelect
+                    <SelectField
                         id="profession"
                         v-model="form.profession"
                         :options="professions"
@@ -103,7 +104,7 @@ const submit = () =>
                 </div>
                 <div class="grid gap-2">
                     <Label for="closes">Date limite (facultatif)</Label>
-                    <Input id="closes" v-model="form.closes_on" type="date" />
+                    <DatePicker id="closes" v-model="form.closes_on" />
                     <InputError :message="form.errors.closes_on" />
                 </div>
                 <div class="grid gap-2 sm:col-span-2">

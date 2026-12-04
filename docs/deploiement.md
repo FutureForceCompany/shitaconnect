@@ -101,6 +101,33 @@ cd /srv/shitaconnect && git pull && deploy/shita.sh update
 Les migrations s’appliquent au démarrage ; elles sont additives et les
 commandes destructrices sont interdites en production.
 
+## Inscriptions sans serveur de messagerie
+
+Tant que `MAIL_*` n’est pas configuré, gardez `REQUIRE_EMAIL_VERIFICATION=false` dans `.env` : un nouveau membre
+s’inscrit, arrive sur la page « en attente de vérification », et l’équipe Shita l’approuve depuis l’administration.
+Une fois le SMTP en place, repassez à `true` pour exiger aussi la confirmation de l’adresse e-mail.
+
+```bash
+echo false | deploy/shita.sh set REQUIRE_EMAIL_VERIFICATION
+```
+
+## Réseau de démonstration
+
+Pour essayer le produit comme en conditions réelles : des centaines de membres vérifiés, organismes, relations,
+publications (sondages, republications, commentaires, réactions), groupes, événements, offres, remplacements,
+annonces, demandes d’avis, messages, notifications, inscriptions en attente et signalements. Tout est inventé.
+
+```bash
+deploy/shita.sh demo --members=300 --password='UnMotDePasseSolide'
+```
+
+Comptes créés (même mot de passe pour tous) : `admin@demo.shitaconnect.ma`, `medecin@…`, `pharmacien@…`,
+`biologiste@…`, `infirmier@…`, `dentiste@…`, `etudiant@…`, `fournisseur@…`, `directeur@…`, puis `membre1@…`,
+`membre2@…`. Les inscriptions à approuver sont `demande1@…`, `demande2@…`.
+
+- `deploy/shita.sh demo --fresh --members=500 --password='…'` remplace le réseau de démonstration ;
+- `deploy/shita.sh demo --purge` le supprime entièrement, sans toucher aux vrais comptes.
+
 ## Sauvegardes
 
 ```bash

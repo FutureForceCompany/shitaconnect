@@ -196,6 +196,7 @@ case "${1:-}" in
         ;;
     update) update ;;
     admin) [ -n "${2:-}" ] || { echo "Usage : deploy/shita.sh admin <email>" >&2; exit 1; }; compose exec shitaconnect-app php artisan shita:admin "$2" ;;
+    demo) shift; compose exec shitaconnect-app php artisan shita:demo "$@" ;;
     backup) backup ;;
     status) compose ps ;;
     logs) compose logs --tail "${2:-100}" shitaconnect-app ;;

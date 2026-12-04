@@ -4,6 +4,7 @@ import { ChartBar, FileText, ImagePlus, Plus, X } from '@lucide/vue';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import MentionInput from '@/components/connect/MentionInput.vue';
+import SelectBox from '@/components/connect/SelectBox.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import posts from '@/routes/posts';
@@ -44,6 +45,20 @@ const form = useForm<{
     organization_id: props.organizationId ?? '',
     group_id: props.groupId ?? '',
 });
+
+const pollDurations = [
+    { value: 1, label: '1 jour' },
+    { value: 3, label: '3 jours' },
+    { value: 7, label: '1 semaine' },
+    { value: 14, label: '2 semaines' },
+];
+
+const authors = computed(() =>
+    (props.postAs ?? []).map((organization) => ({
+        value: organization.id,
+        label: organization.name,
+    })),
+);
 
 // A post carries images, or a document, or a poll: never two at once.
 const polling = computed(() => form.poll_options.length > 0);
@@ -234,15 +249,15 @@ const submit = () =>
                             class="ml-auto flex items-center gap-2 text-xs text-muted-foreground"
                         >
                             Durée
-                            <select
-                                v-model.number="form.poll_days"
-                                class="h-8 rounded-md border border-input bg-transparent px-2 text-sm text-foreground dark:bg-card"
-                            >
-                                <option :value="1">1 jour</option>
-                                <option :value="3">3 jours</option>
-                                <option :value="7">1 semaine</option>
-                                <option :value="14">2 semaines</option>
-                            </select>
+                            <SelectBox
+                                :model-value="form.poll_days"
+                                class="w-32"
+                                @update:model-value="
+                                    form.poll_days = Number($event) || 7
+                                "
+                                size="sm"
+                                :options="pollDurations"
+                            />
                         </label>
                     </div>
                 </fieldset>
@@ -302,21 +317,19 @@ const submit = () =>
                         <ChartBar class="size-4" /> Sondage
                     </Button>
 
-                    <select
+                    <SelectBox
                         v-if="!organizationId && !groupId && postAs?.length"
-                        v-model="form.organization_id"
+                        :model-value="form.organization_id"
+                        class="w-52"
+                        size="sm"
+                        placeholder="En mon nom"
+                        clearable
                         aria-label="Publier en tant que"
-                        class="h-8 max-w-52 rounded-md border border-input bg-transparent px-2 text-sm dark:bg-card"
-                    >
-                        <option value="">En mon nom</option>
-                        <option
-                            v-for="organization in postAs"
-                            :key="organization.id"
-                            :value="organization.id"
-                        >
-                            {{ organization.name }}
-                        </option>
-                    </select>
+                        :options="authors"
+                        @update:model-value="
+                            form.organization_id = $event ?? ''
+                        "
+                    />
 
                     <Button
                         type="submit"

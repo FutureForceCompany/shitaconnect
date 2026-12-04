@@ -2,13 +2,13 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { BriefcaseBusiness, Plus } from '@lucide/vue';
 import { reactive } from 'vue';
+import CitySelect from '@/components/connect/CitySelect.vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
 import JobRow from '@/components/connect/JobRow.vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import Pager from '@/components/connect/Pager.vue';
 import Panel from '@/components/connect/Panel.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import routes from '@/routes/jobs';
 import type { Job, Option } from '@/types';
 
@@ -56,29 +56,29 @@ const apply = () =>
 
         <Panel>
             <form
-                class="mb-4 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"
+                class="mb-4 grid gap-2 sm:grid-cols-3"
                 @submit.prevent="apply"
             >
-                <NativeSelect
+                <SelectField
                     v-model="filters.profession"
                     :options="professions"
                     placeholder="Toutes les professions"
                     aria-label="Profession"
                     @change="apply"
                 />
-                <NativeSelect
+                <SelectField
                     v-model="filters.contract"
                     :options="contractTypes"
                     placeholder="Tous les contrats"
                     aria-label="Type de contrat"
                     @change="apply"
                 />
-                <Input
+                <CitySelect
                     v-model="filters.city"
-                    placeholder="Ville"
+                    placeholder="Toutes les villes"
                     aria-label="Ville"
+                    @change="apply"
                 />
-                <Button type="submit" variant="outline">Filtrer</Button>
             </form>
 
             <ul v-if="jobs.length" class="divide-y">

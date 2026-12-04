@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm, usePoll } from '@inertiajs/vue3';
+import { beep } from '@/lib/beep';
 import { ArrowLeft, MessageSquare, Send } from '@lucide/vue';
 import { nextTick, onMounted, ref, watch } from 'vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
@@ -11,7 +12,13 @@ import routes from '@/routes/messages';
 import network from '@/routes/network';
 import type { Member } from '@/types';
 
-type Message = { id: number; body: string; mine: boolean; created_at: string };
+type Message = {
+    id: number;
+    body: string;
+    mine: boolean;
+    read: boolean;
+    created_at: string;
+};
 
 const props = defineProps<{
     conversations: {
@@ -26,7 +33,7 @@ const props = defineProps<{
 }>();
 
 // No websockets yet: refresh the thread and the list every few seconds.
-usePoll(8000, { only: ['conversations', 'messages', 'counters'] });
+usePoll(5000, { only: ['conversations', 'messages', 'counters'] });
 
 const form = useForm({ body: '' });
 const thread = ref<HTMLElement | null>(null);
@@ -40,6 +47,16 @@ const scrollDown = () =>
 
 onMounted(scrollDown);
 watch(() => props.messages.length, scrollDown);
+
+// Rings when the other member writes while the conversation is open.
+watch(
+    () => props.messages[props.messages.length - 1],
+    (last, before) => {
+        if (last && before && last.id > before.id && !last.mine) {
+            beep();
+        }
+    },
+);
 
 const send = () => {
     if (!props.conversation || !form.body.trim()) {
@@ -201,6 +218,13 @@ const isNewDay = (index: number) =>
                                 </p>
                             </div>
                         </div>
+                        <p
+                            v-if="message.mine && index === messages.length - 1"
+                            class="pr-1 text-right text-xs text-muted-foreground"
+                            data-test="receipt"
+                        >
+                            {{ message.read ? 'Lu' : 'Envoyé' }}
+                        </p>
                     </template>
                     <p
                         v-if="!messages.length"

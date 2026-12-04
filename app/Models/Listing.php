@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ListingCategory;
+use App\Models\Concerns\AnnouncedInFeed;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -23,6 +24,8 @@ use Illuminate\Support\Carbon;
  */
 class Listing extends Model
 {
+    use AnnouncedInFeed;
+
     protected $guarded = [];
 
     protected function casts(): array

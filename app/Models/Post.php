@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -21,6 +22,9 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $group_id
  * @property int|null $shared_post_id
  * @property bool $is_repost
+ * @property string|null $subject_type
+ * @property int|null $subject_id
+ * @property-read Model|null $subject
  * @property Carbon|null $edited_at
  * @property Carbon $created_at
  * @property-read User $author
@@ -51,6 +55,16 @@ class Post extends Model
                 $post->syncTags();
             }
         });
+    }
+
+    /**
+     * What this post announces (event, job offer, classified, replacement).
+     *
+     * @return MorphTo<Model, $this>
+     */
+    public function subject(): MorphTo
+    {
+        return $this->morphTo();
     }
 
     /**

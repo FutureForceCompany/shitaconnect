@@ -15,6 +15,7 @@ import {
     UserCheck,
     UserPlus,
 } from '@lucide/vue';
+import ShareButton from '@/components/connect/ShareButton.vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import Panel from '@/components/connect/Panel.vue';
 import PostCard from '@/components/connect/PostCard.vue';
@@ -23,6 +24,7 @@ import { monthYear } from '@/lib/format';
 import blocks from '@/routes/blocks';
 import connections from '@/routes/connections';
 import me from '@/routes/me';
+import members from '@/routes/members';
 import messages from '@/routes/messages';
 import skillRoutes from '@/routes/skills';
 import CompletionMeter from '@/components/connect/CompletionMeter.vue';
@@ -181,6 +183,14 @@ const message = () => router.post(messages.start(props.member.id).url);
                     </div>
 
                     <div class="flex shrink-0 flex-wrap gap-2">
+                        <ShareButton
+                            :url="members.show(member.id).url"
+                            :text="
+                                isSelf
+                                    ? `Retrouvez-moi sur ShitaConnect, le réseau des professionnels de santé :`
+                                    : `Le profil de ${member.name} sur ShitaConnect :`
+                            "
+                        />
                         <Button v-if="isSelf" variant="outline" as-child>
                             <Link :href="me.edit()">
                                 <Pencil class="size-4" /> Modifier le profil

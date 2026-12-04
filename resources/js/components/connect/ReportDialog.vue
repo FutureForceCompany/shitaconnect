@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import TextArea from '@/components/connect/TextArea.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -69,7 +69,7 @@ const submit = () =>
                 </DialogHeader>
                 <div class="grid gap-2">
                     <Label for="report-reason">Motif</Label>
-                    <NativeSelect
+                    <SelectField
                         id="report-reason"
                         v-model="form.reason"
                         :options="reasons"

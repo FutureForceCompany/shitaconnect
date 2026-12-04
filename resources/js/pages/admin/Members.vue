@@ -5,7 +5,7 @@ import { reactive } from 'vue';
 import AdminNav from '@/components/connect/AdminNav.vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import Pager from '@/components/connect/Pager.vue';
 import Panel from '@/components/connect/Panel.vue';
 import { Badge } from '@/components/ui/badge';
@@ -77,7 +77,7 @@ const reinstate = (id: number, name: string) => {
                     placeholder="Nom, e-mail ou n° d’inscription"
                     aria-label="Rechercher un membre"
                 />
-                <NativeSelect
+                <SelectField
                     v-model="filters.status"
                     :options="statuses"
                     placeholder="Tous les statuts"

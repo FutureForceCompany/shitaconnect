@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ContractType;
 use App\Enums\Profession;
+use App\Models\Concerns\AnnouncedInFeed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +27,8 @@ use Illuminate\Support\Carbon;
  */
 class JobOffer extends Model
 {
+    use AnnouncedInFeed;
+
     public const OPEN = 'open';
 
     public const CLOSED = 'closed';

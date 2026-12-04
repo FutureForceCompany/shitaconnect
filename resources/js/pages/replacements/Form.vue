@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import DatePicker from '@/components/connect/DatePicker.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import CitySelect from '@/components/connect/CitySelect.vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import Panel from '@/components/connect/Panel.vue';
 import TextArea from '@/components/connect/TextArea.vue';
 import InputError from '@/components/InputError.vue';
@@ -42,7 +43,7 @@ const submit = () => form.post(routes.store().url);
             <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submit">
                 <div class="grid gap-2">
                     <Label for="kind">Type</Label>
-                    <NativeSelect
+                    <SelectField
                         id="kind"
                         v-model="form.kind"
                         :options="kinds"
@@ -52,7 +53,7 @@ const submit = () => form.post(routes.store().url);
                 </div>
                 <div class="grid gap-2">
                     <Label for="profession">Profession recherchée</Label>
-                    <NativeSelect
+                    <SelectField
                         id="profession"
                         v-model="form.profession"
                         :options="professions"
@@ -72,22 +73,12 @@ const submit = () => form.post(routes.store().url);
                 </div>
                 <div class="grid gap-2">
                     <Label for="starts">Du</Label>
-                    <Input
-                        id="starts"
-                        v-model="form.starts_on"
-                        type="date"
-                        required
-                    />
+                    <DatePicker id="starts" v-model="form.starts_on" />
                     <InputError :message="form.errors.starts_on" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="ends">Au</Label>
-                    <Input
-                        id="ends"
-                        v-model="form.ends_on"
-                        type="date"
-                        required
-                    />
+                    <DatePicker id="ends" v-model="form.ends_on" />
                     <InputError :message="form.errors.ends_on" />
                 </div>
                 <div class="grid gap-2 sm:col-span-2">

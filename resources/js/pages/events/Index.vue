@@ -2,12 +2,12 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { CalendarDays, Plus } from '@lucide/vue';
 import { ref } from 'vue';
+import CitySelect from '@/components/connect/CitySelect.vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
 import EventRow from '@/components/connect/EventRow.vue';
 import Pager from '@/components/connect/Pager.vue';
 import Panel from '@/components/connect/Panel.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import routes from '@/routes/events';
 import type { EventItem } from '@/types';
 
@@ -76,16 +76,14 @@ const go = (scope: Scope) =>
                         {{ tab.label }}
                     </button>
                 </div>
-                <form class="flex gap-2" @submit.prevent="go(filters.scope)">
-                    <Input
+                <div class="sm:w-56">
+                    <CitySelect
                         v-model="city"
-                        type="search"
-                        placeholder="Ville"
+                        placeholder="Toutes les villes"
                         aria-label="Filtrer par ville"
-                        class="sm:w-36"
+                        @change="go(filters.scope)"
                     />
-                    <Button type="submit" variant="outline">Filtrer</Button>
-                </form>
+                </div>
             </div>
 
             <ul v-if="events.length" class="divide-y">

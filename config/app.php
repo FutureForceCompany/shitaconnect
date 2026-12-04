@@ -18,6 +18,11 @@ return [
     // Password of the demo accounts created by `php artisan db:seed` (local only).
     'seed_user_password' => env('SEED_USER_PASSWORD', 'password'),
 
+    // New members must click the link sent to their address before their
+    // request reaches the Shita team. Switch off only while no mail server is
+    // configured: nothing then proves an address belongs to its owner.
+    'require_email_verification' => (bool) env('REQUIRE_EMAIL_VERIFICATION', true),
+
     // Reverse proxies whose forwarded headers (https, visitor address) are
     // believed: comma-separated addresses or ranges, or * behind a private proxy.
     'trusted_proxies' => env('TRUSTED_PROXIES'),

@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import DateTimePicker from '@/components/connect/DateTimePicker.vue';
 import CitySelect from '@/components/connect/CitySelect.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import Panel from '@/components/connect/Panel.vue';
 import TextArea from '@/components/connect/TextArea.vue';
 import InputError from '@/components/InputError.vue';
@@ -82,21 +83,12 @@ const submit = () =>
                 </div>
                 <div class="grid gap-2">
                     <Label for="starts">Début</Label>
-                    <Input
-                        id="starts"
-                        v-model="form.starts_at"
-                        type="datetime-local"
-                        required
-                    />
+                    <DateTimePicker id="starts" v-model="form.starts_at" />
                     <InputError :message="form.errors.starts_at" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="ends">Fin (facultatif)</Label>
-                    <Input
-                        id="ends"
-                        v-model="form.ends_at"
-                        type="datetime-local"
-                    />
+                    <DateTimePicker id="ends" v-model="form.ends_at" />
                     <InputError :message="form.errors.ends_at" />
                 </div>
                 <div class="grid gap-2 sm:col-span-2">
@@ -119,7 +111,7 @@ const submit = () =>
                 </div>
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="format">Format</Label>
-                    <NativeSelect
+                    <SelectField
                         id="format"
                         v-model="form.format"
                         :options="formats"
@@ -171,7 +163,7 @@ const submit = () =>
                 </div>
                 <div v-if="organizations.length" class="grid gap-2">
                     <Label for="organization">Organisé par</Label>
-                    <NativeSelect
+                    <SelectField
                         id="organization"
                         v-model="form.organization_id"
                         :options="organizations"
@@ -181,7 +173,7 @@ const submit = () =>
                 </div>
                 <div v-if="groups.length" class="grid gap-2">
                     <Label for="group">Visible par</Label>
-                    <NativeSelect
+                    <SelectField
                         id="group"
                         v-model="form.group_id"
                         :options="groups"

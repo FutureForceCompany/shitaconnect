@@ -1,11 +1,20 @@
 <script setup lang="ts">
+import DatePicker from '@/components/connect/DatePicker.vue';
 import CitySelect from '@/components/connect/CitySelect.vue';
 import CompletionMeter from '@/components/connect/CompletionMeter.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Circle, CircleCheck, Pencil, Trash2, X } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import {
+    Camera,
+    Circle,
+    CircleCheck,
+    Pencil,
+    Plus,
+    Trash2,
+    X,
+} from '@lucide/vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import Panel from '@/components/connect/Panel.vue';
 import TextArea from '@/components/connect/TextArea.vue';
 import InputError from '@/components/InputError.vue';
@@ -66,11 +75,77 @@ const form = useForm<{
     remove_cover: false,
 });
 
+// Photo and cover are previewed as soon as they are chosen, saved on demand.
+const avatarInput = ref<HTMLInputElement | null>(null);
+const coverInput = ref<HTMLInputElement | null>(null);
+const avatarPreview = ref<string | null>(null);
+const coverPreview = ref<string | null>(null);
+const imageError = ref('');
+
+const coverShown = computed(() =>
+    form.remove_cover ? null : (coverPreview.value ?? props.profile.cover),
+);
+const imagesChanged = computed(
+    () => !!form.avatar || !!form.cover || form.remove_cover,
+);
+
+const forget = (target: typeof avatarPreview) => {
+    if (target.value) {
+        URL.revokeObjectURL(target.value);
+        target.value = null;
+    }
+};
+
+const pickImage = (kind: 'avatar' | 'cover', event: Event) => {
+    const field = event.target as HTMLInputElement;
+    const file = field.files?.[0] ?? null;
+    field.value = '';
+
+    if (!file) {
+        return;
+    }
+
+    if (!file.type.startsWith('image/') || file.size > 4 * 1024 * 1024) {
+        imageError.value = 'Choisissez une image de 4 Mo au plus.';
+
+        return;
+    }
+
+    imageError.value = '';
+    const preview = kind === 'avatar' ? avatarPreview : coverPreview;
+    forget(preview);
+    preview.value = URL.createObjectURL(file);
+    form[kind] = file;
+
+    if (kind === 'cover') {
+        form.remove_cover = false;
+    }
+};
+
+const removeCover = () => {
+    forget(coverPreview);
+    form.cover = null;
+    // Nothing saved yet: removing the preview is enough.
+    form.remove_cover = !!props.profile.cover;
+};
+
+const resetImages = () => {
+    forget(avatarPreview);
+    forget(coverPreview);
+    imageError.value = '';
+    form.reset('avatar', 'cover', 'remove_cover');
+};
+
+onBeforeUnmount(() => {
+    forget(avatarPreview);
+    forget(coverPreview);
+});
+
 const save = () =>
     form.post(me.update().url, {
         preserveScroll: true,
         forceFormData: true,
-        onSuccess: () => form.reset('avatar', 'cover', 'remove_cover'),
+        onSuccess: resetImages,
     });
 
 const experience = useForm({
@@ -120,6 +195,16 @@ const saveExperience = () => {
         experience.post(experienceRoutes.store().url, options);
     }
 };
+
+/** From a few years ahead (studies in progress) back to 1960. */
+const years = Array.from(
+    { length: new Date().getFullYear() + 8 - 1959 },
+    (_, i) => {
+        const year = String(new Date().getFullYear() + 7 - i);
+
+        return { value: year, label: year };
+    },
+);
 
 const education = useForm({
     school: '',
@@ -231,63 +316,134 @@ const destroy = (url: string) => {
 
         <Panel title="Présentation">
             <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
-                <div class="flex items-center gap-4 sm:col-span-2">
-                    <MemberAvatar
-                        :name="user.name"
-                        :src="profile.avatar"
-                        size="lg"
-                    />
-                    <div class="grid gap-1">
-                        <Label for="avatar">Photo de profil</Label>
-                        <input
-                            id="avatar"
-                            type="file"
-                            accept="image/*"
-                            class="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5"
-                            @change="
-                                form.avatar =
-                                    ($event.target as HTMLInputElement)
-                                        .files?.[0] ?? null
+                <div class="sm:col-span-2">
+                    <!-- Cover and photo, shown as they will appear on the profile. -->
+                    <div class="relative">
+                        <div
+                            class="h-32 rounded-lg border bg-gradient-to-r from-brand/40 via-brand/20 to-muted bg-cover bg-center sm:h-40"
+                            :style="
+                                coverShown
+                                    ? {
+                                          backgroundImage: `url('${coverShown}')`,
+                                      }
+                                    : undefined
                             "
+                            data-test="cover-preview"
                         />
-                        <InputError :message="form.errors.avatar" />
+                        <div class="absolute top-2 right-2 flex gap-2">
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                class="shadow"
+                                @click="coverInput?.click()"
+                            >
+                                <Camera class="size-4" />
+                                {{
+                                    coverShown
+                                        ? 'Changer la couverture'
+                                        : 'Ajouter une couverture'
+                                }}
+                            </Button>
+                            <Button
+                                v-if="coverShown"
+                                type="button"
+                                variant="secondary"
+                                size="icon-sm"
+                                class="shadow"
+                                aria-label="Retirer la couverture"
+                                title="Retirer la couverture"
+                                @click="removeCover"
+                            >
+                                <Trash2 class="size-4" />
+                            </Button>
+                        </div>
+                        <div class="absolute -bottom-12 left-4">
+                            <div class="relative">
+                                <img
+                                    v-if="avatarPreview"
+                                    :src="avatarPreview"
+                                    alt="Aperçu de la photo de profil"
+                                    class="size-28 rounded-full border-4 border-card object-cover"
+                                    data-test="avatar-preview"
+                                />
+                                <MemberAvatar
+                                    v-else
+                                    :name="user.name"
+                                    :src="profile.avatar"
+                                    size="xl"
+                                    class="border-4 border-card"
+                                />
+                                <button
+                                    type="button"
+                                    class="absolute right-0 bottom-0 grid size-8 place-items-center rounded-full border bg-card text-foreground shadow hover:bg-accent"
+                                    aria-label="Changer la photo de profil"
+                                    title="Changer la photo de profil"
+                                    @click="avatarInput?.click()"
+                                >
+                                    <Camera class="size-4" />
+                                </button>
+                            </div>
+                        </div>
                     </div>
-                </div>
-
-                <div class="grid gap-2 sm:col-span-2">
-                    <Label for="cover">Photo de couverture</Label>
                     <div
-                        v-if="profile.cover && !form.remove_cover"
-                        class="h-24 rounded-md border bg-cover bg-center"
-                        :style="{ backgroundImage: `url('${profile.cover}')` }"
-                    />
-                    <div class="flex flex-wrap items-center gap-3">
-                        <input
-                            id="cover"
-                            type="file"
-                            accept="image/*"
-                            class="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5"
-                            @change="
-                                form.cover =
-                                    ($event.target as HTMLInputElement)
-                                        .files?.[0] ?? null
-                            "
-                        />
-                        <label
-                            v-if="profile.cover"
-                            class="flex items-center gap-2 text-sm"
-                        >
-                            <input
-                                v-model="form.remove_cover"
-                                type="checkbox"
-                            />
-                            Retirer la couverture
-                        </label>
+                        class="mt-14 flex flex-wrap items-center gap-x-3 gap-y-2"
+                    >
+                        <p class="text-xs text-muted-foreground">
+                            Photo carrée et couverture large (format bandeau), 4
+                            Mo au plus chacune.
+                        </p>
+                        <template v-if="imagesChanged">
+                            <span
+                                class="rounded-full bg-brand/20 px-2 py-0.5 text-xs font-medium text-brand-ink"
+                                data-test="images-pending"
+                            >
+                                Aperçu — pas encore enregistré
+                            </span>
+                            <Button
+                                type="submit"
+                                size="sm"
+                                :disabled="form.processing"
+                            >
+                                Enregistrer les photos
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                @click="resetImages"
+                            >
+                                Annuler
+                            </Button>
+                        </template>
                     </div>
-                    <p class="text-xs text-muted-foreground">
-                        Image large (format bandeau), 4 Mo au plus.
+                    <p
+                        v-if="imageError"
+                        class="mt-1 text-xs text-destructive"
+                        role="alert"
+                    >
+                        {{ imageError }}
                     </p>
+                    <InputError :message="form.errors.avatar" />
                     <InputError :message="form.errors.cover" />
+                    <input
+                        id="avatar"
+                        ref="avatarInput"
+                        type="file"
+                        accept="image/*"
+                        class="sr-only"
+                        aria-label="Photo de profil"
+                        @change="pickImage('avatar', $event)"
+                    />
+                    <input
+                        id="cover"
+                        ref="coverInput"
+                        type="file"
+                        accept="image/*"
+                        class="sr-only"
+                        aria-label="Photo de couverture"
+                        @change="pickImage('cover', $event)"
+                    />
                 </div>
 
                 <div class="grid gap-2 sm:col-span-2">
@@ -302,7 +458,7 @@ const destroy = (url: string) => {
                 </div>
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="availability">Disponibilité</Label>
-                    <NativeSelect
+                    <SelectField
                         id="availability"
                         v-model="form.availability"
                         :options="availabilities"
@@ -313,7 +469,7 @@ const destroy = (url: string) => {
 
                 <div class="grid gap-2">
                     <Label for="profession">Profession</Label>
-                    <NativeSelect
+                    <SelectField
                         id="profession"
                         v-model="form.profession"
                         :options="professions"
@@ -327,7 +483,7 @@ const destroy = (url: string) => {
                     <InputError :message="form.errors.specialty" />
                 </div>
 
-                <div class="grid gap-2">
+                <div class="grid content-start gap-2">
                     <Label for="city">Ville</Label>
                     <CitySelect id="city" v-model="form.city" />
                     <InputError :message="form.errors.city" />
@@ -393,11 +549,8 @@ const destroy = (url: string) => {
                     placeholder="Ex. Échographie, Dermatoscopie, Gestion d’officine"
                     aria-label="Nouvelle compétence"
                 />
-                <Button
-                    type="submit"
-                    variant="outline"
-                    :disabled="skill.processing"
-                >
+                <Button type="submit" :disabled="skill.processing">
+                    <Plus />
                     Ajouter
                 </Button>
             </form>
@@ -408,11 +561,12 @@ const destroy = (url: string) => {
             <template #actions>
                 <Button
                     v-if="!addingExperience"
-                    variant="outline"
                     size="sm"
+                    data-test="newExperience"
                     @click="newExperience"
                 >
-                    Ajouter
+                    <Plus />
+                    Ajouter une expérience
                 </Button>
             </template>
 
@@ -483,26 +637,24 @@ const destroy = (url: string) => {
                 </div>
                 <div class="grid gap-2">
                     <Label for="exp-start">Début</Label>
-                    <Input
+                    <DatePicker
                         id="exp-start"
                         v-model="experience.started_on"
-                        type="date"
-                        required
                     />
                     <InputError :message="experience.errors.started_on" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="exp-end">Fin (vide si en cours)</Label>
-                    <Input
-                        id="exp-end"
-                        v-model="experience.ended_on"
-                        type="date"
-                    />
+                    <DatePicker id="exp-end" v-model="experience.ended_on" />
                     <InputError :message="experience.errors.ended_on" />
                 </div>
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="exp-city">Ville</Label>
-                    <Input id="exp-city" v-model="experience.city" />
+                    <CitySelect
+                        id="exp-city"
+                        v-model="experience.city"
+                        placeholder="Choisir une ville…"
+                    />
                 </div>
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="exp-description">Description</Label>
@@ -535,11 +687,12 @@ const destroy = (url: string) => {
             <template #actions>
                 <Button
                     v-if="!addingEducation"
-                    variant="outline"
                     size="sm"
+                    data-test="newEducation"
                     @click="newEducation"
                 >
-                    Ajouter
+                    <Plus />
+                    Ajouter une formation
                 </Button>
             </template>
 
@@ -621,23 +774,21 @@ const destroy = (url: string) => {
                 </div>
                 <div class="grid gap-2">
                     <Label for="edu-start">Année de début</Label>
-                    <Input
+                    <SelectField
                         id="edu-start"
                         v-model="education.start_year"
-                        type="number"
-                        min="1950"
-                        max="2100"
+                        :options="years"
+                        placeholder="Année"
                     />
                     <InputError :message="education.errors.start_year" />
                 </div>
                 <div class="grid gap-2">
                     <Label for="edu-end">Année de fin</Label>
-                    <Input
+                    <SelectField
                         id="edu-end"
                         v-model="education.end_year"
-                        type="number"
-                        min="1950"
-                        max="2100"
+                        :options="years"
+                        placeholder="Année"
                     />
                     <InputError :message="education.errors.end_year" />
                 </div>

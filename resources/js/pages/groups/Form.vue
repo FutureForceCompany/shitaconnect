@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import Panel from '@/components/connect/Panel.vue';
 import TextArea from '@/components/connect/TextArea.vue';
 import InputError from '@/components/InputError.vue';
@@ -69,7 +69,7 @@ const submit = () =>
                 </div>
                 <div class="grid gap-2">
                     <Label for="visibility">Accès</Label>
-                    <NativeSelect
+                    <SelectField
                         id="visibility"
                         v-model="form.visibility"
                         :options="visibilities"

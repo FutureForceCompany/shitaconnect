@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import FilePicker from '@/components/connect/FilePicker.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import CitySelect from '@/components/connect/CitySelect.vue';
-import NativeSelect from '@/components/connect/NativeSelect.vue';
+import SelectField from '@/components/connect/SelectField.vue';
 import Panel from '@/components/connect/Panel.vue';
 import TextArea from '@/components/connect/TextArea.vue';
 import InputError from '@/components/InputError.vue';
@@ -61,7 +62,7 @@ const submit = () =>
             <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submit">
                 <div class="grid gap-2">
                     <Label for="category">Catégorie</Label>
-                    <NativeSelect
+                    <SelectField
                         id="category"
                         v-model="form.category"
                         :options="categories"
@@ -117,22 +118,12 @@ const submit = () =>
                 </div>
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="image">Photo</Label>
-                    <img
-                        v-if="listing?.image"
-                        :src="listing.image"
-                        alt=""
-                        class="h-28 rounded-md border object-cover"
-                    />
-                    <input
+                    <FilePicker
                         id="image"
-                        type="file"
-                        accept="image/*"
-                        class="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5"
-                        @change="
-                            form.image =
-                                ($event.target as HTMLInputElement)
-                                    .files?.[0] ?? null
-                        "
+                        v-model="form.image"
+                        :current="listing?.image"
+                        label="Ajouter une photo"
+                        hint="Une photo nette aide à vendre. 4 Mo au plus."
                     />
                     <InputError :message="form.errors.image" />
                 </div>
