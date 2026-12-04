@@ -18,7 +18,30 @@ modifie jamais les fichiers ni les conteneurs d’une autre application.
 3. **Accès au dépôt** depuis le serveur (clé de déploiement GitHub, comme pour
    Derma-360).
 
-## Installation
+## Déploiement automatique (GitHub Actions)
+
+Pousser la branche `production` met le site en ligne : GitHub se connecte au
+serveur en SSH, envoie le code, puis lance `deploy/shita.sh install`. Rien
+d’autre n’est à installer sur le serveur que Docker.
+
+À régler une fois dans le dépôt GitHub, _Settings → Secrets and variables → Actions_ :
+
+| Secret                                                | Valeur                                       |
+| ----------------------------------------------------- | -------------------------------------------- |
+| `DEPLOY_HOST`                                         | Adresse IP du serveur                        |
+| `DEPLOY_USER`                                         | Utilisateur SSH (autorisé à lancer `docker`) |
+| `DEPLOY_SSH_KEY`                                      | Clé privée SSH de cet utilisateur            |
+| `MAIL_HOST`, `MAIL_PORT`                              | Serveur SMTP et port (465 par défaut)        |
+| `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | Compte d’envoi                               |
+
+| Variable           | Valeur                                                                                                                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ALLOW_PROXY_EDIT` | `true` pour autoriser l’ajout du domaine au Caddy d’une autre application sur un serveur partagé (un bloc ajouté, copie de secours, vérification, rechargement sans coupure) |
+
+Le mieux est une clé SSH créée exprès pour ce déploiement, que l’on peut
+révoquer sans toucher aux autres accès.
+
+## Installation à la main
 
 ```bash
 git clone git@github.com:FutureForceCompany/shitaconnect.git /srv/shitaconnect
@@ -36,9 +59,10 @@ migrations, puis regarde qui tient les ports 80 et 443 du serveur :
   certificat tout seul. Le site est en ligne.
 - **Une autre application** (cas d’un serveur partagé avec Derma-360) :
   ShitaConnect démarre **sans rien publier** et le script affiche le bloc à
-  ajouter au `Caddyfile` de ce proxy, avec la commande pour le recharger sans
-  coupure. Cette étape est laissée à la main, volontairement : c’est la seule
-  qui touche à l’autre application.
+  ajouter au `Caddyfile` de ce proxy. `deploy/shita.sh proxy` le fait pour vous
+  (copie de secours, vérification par Caddy, rechargement sans coupure, retour
+  au fichier d’origine si Caddy refuse). Cette étape n’est jamais lancée
+  d’office : c’est la seule qui touche à l’autre application.
 
     ```
     shitaconnect.futureforce.ma {

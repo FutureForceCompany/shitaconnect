@@ -1,0 +1,112 @@
+name: deploy
+
+# Puts the "production" branch online. The server is reached over SSH with
+# secrets stored in this repository's settings:
+#
+#   DEPLOY_HOST      address of the server
+#   DEPLOY_USER      SSH user (must be allowed to run docker)
+#   DEPLOY_SSH_KEY   private key of that user
+#   DEPLOY_PORT      optional, SSH port (22 by default)
+#
+# Optional secrets, written into the server's .env when present:
+#   MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS
+#
+# Optional variables:
+#   DEPLOY_DOMAIN       shitaconnect.futureforce.ma by default
+#   DEPLOY_PATH         /srv/shitaconnect by default
+#   ALLOW_PROXY_EDIT    "true" lets the deployment add the domain to the Caddy
+#                       of another application sharing the server (one appended
+#                       block, backed up, validated, reloaded without downtime)
+on:
+  push:
+    branches:
+      - production
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/srv/shitaconnect' }}
+      DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN || 'shitaconnect.futureforce.ma' }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Open the SSH connection
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::error::Add the secrets DEPLOY_HOST, DEPLOY_USER and DEPLOY_SSH_KEY (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$DEPLOY_PORT" "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          {
+            echo "Host server"
+            echo "  HostName $DEPLOY_HOST"
+            echo "  User $DEPLOY_USER"
+            echo "  Port $DEPLOY_PORT"
+            echo "  IdentityFile ~/.ssh/deploy_key"
+            echo "  IdentitiesOnly yes"
+          } > ~/.ssh/config
+          ssh server "mkdir -p '$DEPLOY_PATH' && docker compose version"
+
+      - name: Send the code
+        # The server's own .env and backups are never touched.
+        run: |
+          rsync -az --delete \
+            --exclude .git --exclude .github --exclude .env --exclude backups \
+            --exclude node_modules --exclude vendor --exclude mobile --exclude tests \
+            ./ "server:$DEPLOY_PATH/"
+
+      - name: Build and start
+        run: ssh server "cd '$DEPLOY_PATH' && deploy/shita.sh install '$DEPLOY_DOMAIN'"
+
+      - name: Mail settings
+        env:
+          MAIL_HOST: ${{ secrets.MAIL_HOST }}
+          MAIL_PORT: ${{ secrets.MAIL_PORT }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_FROM_ADDRESS: ${{ secrets.MAIL_FROM_ADDRESS }}
+        run: |
+          if [ -z "$MAIL_HOST" ]; then
+            echo "::warning::No MAIL_HOST secret: the site cannot send the confirmation e-mails new members need."
+            exit 0
+          fi
+          put() { printf '%s' "$2" | ssh server "cd '$DEPLOY_PATH' && deploy/shita.sh set $1"; }
+          put MAIL_MAILER smtp
+          put MAIL_HOST "$MAIL_HOST"
+          # Port 465 speaks TLS from the first byte; the others upgrade with STARTTLS.
+          port="${MAIL_PORT:-465}"
+          put MAIL_PORT "$port"
+          if [ "$port" = 465 ]; then put MAIL_SCHEME smtps; else put MAIL_SCHEME smtp; fi
+          [ -z "$MAIL_USERNAME" ] || put MAIL_USERNAME "$MAIL_USERNAME"
+          [ -z "$MAIL_PASSWORD" ] || put MAIL_PASSWORD "$MAIL_PASSWORD"
+          [ -z "$MAIL_FROM_ADDRESS" ] || put MAIL_FROM_ADDRESS "$MAIL_FROM_ADDRESS"
+          ssh server "cd '$DEPLOY_PATH' && deploy/shita.sh update"
+
+      - name: Add the domain to the shared proxy
+        if: vars.ALLOW_PROXY_EDIT == 'true'
+        run: ssh server "cd '$DEPLOY_PATH' && deploy/shita.sh proxy"
+
+      - name: State of the installation
+        if: always()
+        run: ssh server "cd '$DEPLOY_PATH' && deploy/shita.sh status" || true
