@@ -234,14 +234,14 @@ d’administrateur se donne en base de données, jamais depuis un formulaire.
 
 ## Ce qui n’existe pas encore
 
-| Manque                                                     | Conséquence aujourd’hui                                                                     |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Recommandations écrites, section « Sélection » du profil   |                                                                                             |
-| Articles longs et vidéos dans une publication              | Texte, images, PDF et sondage uniquement                                                    |
-| Abonnés d’un membre (suivre sans être en relation)         | Seules les relations existent                                                               |
-| Alertes d’offres                                           |                                                                                             |
-| Notifications push et par e-mail                           | Les notifications se lisent dans l’application                                              |
-| Messagerie en temps réel, pièces jointes, groupes          | Actualisation toutes les 8 secondes, texte seul                                             |
-| Arabe et anglais                                           | Interface en français uniquement                                                            |
-| Signalement des annonces, remplacements et demandes d’avis | Seules les publications et commentaires se signalent                                        |
-| Connexion unique avec les autres services Shita            | Compte ShitaConnect séparé ; seul un lien de prise de rendez-vous relie une page à Shitadoc |
+| Manque                                                              | Conséquence aujourd’hui                                                                     |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Recommandations écrites, section « Sélection » du profil            |                                                                                             |
+| Articles longs et vidéos dans une publication                       | Texte, images, PDF et sondage uniquement                                                    |
+| Abonnés d’un membre (suivre sans être en relation)                  | Seules les relations existent                                                               |
+| Alertes d’offres                                                    |                                                                                             |
+| Notifications par e-mail ; notifications push sur le site et la PWA | Les notifications push n’existent que dans les applications Android et iOS                  |
+| Messagerie en temps réel, pièces jointes, groupes                   | Actualisation toutes les 8 secondes, texte seul                                             |
+| Arabe et anglais                                                    | Interface en français uniquement                                                            |
+| Signalement des annonces, remplacements et demandes d’avis          | Seules les publications et commentaires se signalent                                        |
+| Connexion unique avec les autres services Shita                     | Compte ShitaConnect séparé ; seul un lien de prise de rendez-vous relie une page à Shitadoc |

@@ -3,11 +3,13 @@
 namespace App\Notifications;
 
 use App\Models\User;
+use App\Notifications\Channels\PushChannel;
 use App\Support\Present;
 use Illuminate\Notifications\Notification;
 
 /**
- * In-app notification shown in the bell menu.
+ * In-app notification shown in the bell menu, also pushed to the member's
+ * phones when the store app is installed.
  */
 class ActivityNotification extends Notification
 {
@@ -23,7 +25,7 @@ class ActivityNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database', PushChannel::class];
     }
 
     /**

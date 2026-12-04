@@ -21,6 +21,7 @@ use App\Http\Controllers\PendingController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostShowController;
 use App\Http\Controllers\ProfileViewController;
+use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\ReplacementController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavedController;
@@ -37,6 +38,7 @@ Route::get('reference/cities', fn () => response()->json(Morocco::regions())->he
     ->name('reference.cities');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('push/devices', [PushDeviceController::class, 'store'])->name('push.devices.store');
     Route::get('pending', [PendingController::class, 'show'])->name('pending');
     Route::patch('pending', [PendingController::class, 'update'])->name('pending.update');
 });

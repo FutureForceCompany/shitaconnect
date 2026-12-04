@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ShitaConnect</string>
+    <string name="title_activity_main">ShitaConnect</string>
+    <string name="package_name">com.shitahealth.connect</string>
+    <string name="custom_url_scheme">com.shitahealth.connect</string>
+</resources>

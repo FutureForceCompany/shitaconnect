@@ -2,10 +2,15 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\PushDeviceController;
+use App\Models\PushDevice;
+use App\Services\Fcm;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -17,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(Fcm::class);
     }
 
     /**
@@ -26,6 +31,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // Signing out on a phone stops its push notifications.
+        Event::listen(function (Logout $event): void {
+            $token = session(PushDeviceController::SESSION_KEY);
+
+            if (is_string($token)) {
+                PushDevice::query()->where('token', $token)->delete();
+            }
+        });
 
         // back()->toast('…') shows a confirmation toast after the redirect.
         RedirectResponse::macro('toast', function (string $message, string $type = 'success') {

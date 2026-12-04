@@ -40,4 +40,9 @@ return [
         'places_key' => env('GOOGLE_PLACES_API_KEY'),
     ],
 
+    'firebase' => [
+        // Optional: path to the service-account JSON, for push notifications in the store apps.
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+    ],
+
 ];

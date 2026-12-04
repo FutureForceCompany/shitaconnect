@@ -26,7 +26,7 @@ vérifié par l’équipe Shita avant d’accéder au réseau.
 | Notifications      | Invitations, réactions, candidatures, validation du compte.                                                                                                                                                                                                                                                                                          |
 | Recherche          | Membres, organismes, offres et publications, filtre par profession.                                                                                                                                                                                                                                                                                  |
 | Administration     | Vérification des membres et des pages, annuaire des membres (suspension, rétablissement), traitement des signalements (`/admin/...`).                                                                                                                                                                                                                |
-| Mobile             | Application installable (PWA) : barre d’onglets sur téléphone, icônes, écran hors connexion.                                                                                                                                                                                                                                                         |
+| Mobile             | Application installable (PWA) : barre d’onglets sur téléphone, icônes, écran hors connexion. Applications Android et iOS pour les stores (coque Capacitor autour du site) avec notifications push : voir [mobile/README.md](mobile/README.md).                                                                                                       |
 
 Le détail de chaque action possible, acteur par acteur, est dans
 [docs/cas-d-usage.md](docs/cas-d-usage.md).
@@ -83,6 +83,7 @@ php artisan tinker --execute="App\Models\User::where('email', 'vous@exemple.ma')
 ## Réglages facultatifs
 
 - `GOOGLE_PLACES_API_KEY` : affiche la note Google et la position des pages d’organismes (API Places, facturée par Google). Sans clé, la carte et le lien « Itinéraire » fonctionnent quand même.
+- `FIREBASE_CREDENTIALS` : chemin du fichier de compte de service Firebase, pour envoyer les notifications push aux applications Android et iOS. Sans ce fichier, aucune notification push n’est envoyée et le reste fonctionne.
 - Les villes et régions sont dans les tables `cities` et `regions`, remplies par la migration ; on peut y ajouter des villes sans nouvelle version.
 
 ## Qualité
@@ -95,9 +96,8 @@ npm run types:check    # vue-tsc
 
 ## À faire ensuite
 
-- Notifications push et messagerie temps réel (Laravel Reverb) à la place de l’actualisation
-  périodique.
-- Pièces justificatives à l’inscription (carte professionnelle, attestation d’étudiant).
-- Blocage d’un membre, sondages et documents dans les publications, alertes d’offres.
+- Publier les applications Android et iOS (comptes Google Play et Apple Developer, projet Firebase) : voir [mobile/README.md](mobile/README.md).
+- Messagerie temps réel (Laravel Reverb) à la place de l’actualisation périodique ; notifications par e-mail.
+- Signalement des annonces, remplacements et demandes d’avis ; alertes d’offres.
 - Arabe et anglais (les textes sont aujourd’hui en français dans les composants).
 - Connexion unique avec les autres marques Shita.

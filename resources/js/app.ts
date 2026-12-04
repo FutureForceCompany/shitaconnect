@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
+import { initializeNative } from '@/lib/native';
 
 const appName = import.meta.env.VITE_APP_NAME || 'ShitaConnect';
 
@@ -42,6 +43,9 @@ initializeTheme();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();
+
+// Push notifications and link handling inside the Android / iOS apps...
+initializeNative();
 
 // Installable app (PWA): registered in production builds only, so the dev
 // server's hot reloading is never intercepted.

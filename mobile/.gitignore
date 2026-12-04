@@ -1,0 +1,13 @@
+node_modules/
+
+# Firebase configuration of the store apps: downloaded from the Firebase
+# console by whoever builds the apps, not shared in the repository.
+android/app/google-services.json
+ios/App/App/GoogleService-Info.plist
+
+# Signing keys never belong in the repository.
+*.jks
+*.keystore
+
+# Recreated by `npm run sync` (absolute links to node_modules).
+ios/App/CapApp-SPM/symlinks/

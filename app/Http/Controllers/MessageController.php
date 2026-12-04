@@ -6,6 +6,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
 use App\Support\Present;
+use App\Support\Push;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -79,6 +80,9 @@ class MessageController extends Controller
 
         $conversation->messages()->create(['sender_id' => $user->id, 'body' => $data['body']]);
         $conversation->update(['last_message_at' => now()]);
+
+        // The text itself stays off the lock screen.
+        Push::toUser($other, 'ShitaConnect', "Nouveau message de {$user->name}", route('messages.show', $conversation, false));
 
         return back();
     }
