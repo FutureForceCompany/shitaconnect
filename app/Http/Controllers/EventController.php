@@ -10,6 +10,8 @@ use App\Notifications\ActivityNotification;
 use App\Support\Present;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -78,8 +80,69 @@ class EventController extends Controller
             'event' => [...Present::event($event), 'url' => $isAttending || $canManage ? $event->url : null],
             'isAttending' => $isAttending,
             'canManage' => $canManage,
-            'attendees' => $event->attendees()->approved()->orderBy('name')->limit(60)->get()
-                ->map(fn (User $u): array => Present::member($u))->all(),
+            'attendees' => $event->attendees()->approved()->orderBy('name')->limit($canManage ? 500 : 60)->get()
+                ->map(fn (User $u): array => [
+                    ...Present::member($u),
+                    // Attendance is the organiser's business, and each member's own.
+                    'attended' => $canManage ? $u->getRelationValue('pivot')->attended_at !== null : null,
+                ])->all(),
+            'hasCertificate' => $event->training_hours !== null
+                && $event->attendees()->whereKey($user->id)->whereNotNull('event_attendees.attended_at')->exists(),
+            'canMarkAttendance' => $canManage && $event->starts_at->isPast() && $event->cancelled_at === null,
+        ]);
+    }
+
+    /**
+     * The organiser confirms (or unconfirms) that a registered member was there.
+     */
+    public function attendance(Request $request, Event $event, User $user): RedirectResponse
+    {
+        abort_unless($event->isManagedBy($request->user()), 403);
+        abort_unless($event->starts_at->isPast() && $event->cancelled_at === null, 422, 'La présence se confirme une fois l’événement commencé.');
+
+        $pivot = DB::table('event_attendees')->where('event_id', $event->id)->where('user_id', $user->id);
+        abort_unless($pivot->exists(), 404);
+
+        $present = $pivot->value('attended_at') === null;
+        $pivot->update(['attended_at' => $present ? now() : null]);
+
+        if ($present && $event->training_hours !== null) {
+            $user->notify(new ActivityNotification(
+                'certificate_available',
+                "Votre attestation de participation à « {$event->title} » est disponible.",
+                route('events.certificate', $event, absolute: false),
+            ));
+        }
+
+        return back();
+    }
+
+    /**
+     * Printable certificate of attendance, for the member who attended.
+     */
+    public function certificate(Request $request, Event $event): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $attendedAt = DB::table('event_attendees')->where('event_id', $event->id)->where('user_id', $user->id)->value('attended_at');
+        abort_unless($event->training_hours !== null && $attendedAt !== null, 404);
+
+        $event->load(['organizer', 'organization']);
+
+        return Inertia::render('events/Certificate', [
+            'certificate' => [
+                'reference' => sprintf('SC-%05d-%05d', $event->id, $user->id),
+                'member' => $user->name,
+                'profession' => $user->profession->label(),
+                'title' => $event->title,
+                'date' => $event->starts_at->toDateString(),
+                'hours' => (float) $event->training_hours,
+                'city' => $event->city,
+                'organizer' => $event->organization_id ? $event->organization->name : $event->organizer->name,
+                'issued_on' => Carbon::parse($attendedAt)->toDateString(),
+            ],
+            'eventId' => $event->id,
         ]);
     }
 
@@ -98,6 +161,7 @@ class EventController extends Controller
                 'url' => $event->url,
                 'starts_at' => $event->starts_at->format('Y-m-d\TH:i'),
                 'ends_at' => $event->ends_at?->format('Y-m-d\TH:i'),
+                'training_hours' => $event->training_hours !== null ? (float) $event->training_hours : null,
                 'organization_id' => $event->organization_id,
                 'group_id' => $event->group_id,
             ],
@@ -198,6 +262,7 @@ class EventController extends Controller
             'url' => ['nullable', 'required_if:format,online', 'url:https', 'max:255'],
             'starts_at' => ['required', 'date', 'after:now'],
             'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'training_hours' => ['nullable', 'numeric', 'between:0.5,99'],
             'organization_id' => ['nullable', 'integer'],
             'group_id' => ['nullable', 'integer'],
         ]);

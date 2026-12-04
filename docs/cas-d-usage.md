@@ -156,6 +156,24 @@ Le lien de connexion d’un événement en ligne n’est transmis qu’aux inscr
 | Enregistrer une offre           | Retrouvée dans « Éléments enregistrés » |
 | Suivre ses candidatures         | Page « Mes candidatures »               |
 
+### Entraide entre professionnels
+
+ShitaConnect ne gère aucun dossier patient : ces services relient des professionnels entre eux.
+
+| Action                                   | Détail                                                                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Demander un avis à des confrères         | Adressé à une profession, éventuellement une spécialité ; l’auteur certifie que la demande ne contient aucune donnée identifiante |
+| Répondre à une demande d’avis            | Réservé aux membres de la profession visée ; chaque réponse n’est lue que par l’auteur de la demande                              |
+| Clore ou supprimer sa demande            |                                                                                                                                   |
+| Proposer un remplacement ou une garde    | Les membres « disponibles » de la même profession et de la même région sont prévenus                                              |
+| Se proposer pour un remplacement         | Message facultatif ; retirable                                                                                                    |
+| Marquer un remplacement comme pourvu     | Par son auteur                                                                                                                    |
+| Déposer une petite annonce               | Matériel, locaux, cession, autre ; photo, prix, ville, téléphone                                                                  |
+| Modifier, clore ou supprimer son annonce |                                                                                                                                   |
+| Consulter l’annuaire sur la carte        | Filtres par type, région, ville, « de garde »                                                                                     |
+| Afficher sa carte de visite              | Code QR menant au profil ; imprimable                                                                                             |
+| Obtenir une attestation de participation | Après confirmation de la présence par l’organisateur ; listée dans « Formations suivies » du profil                               |
+
 ### Messagerie et notifications
 
 | Action                                      | Détail                                                                                        |
@@ -182,16 +200,19 @@ supprimer son compte.
 
 En plus de tout ce que fait un membre vérifié :
 
-| Action                                | Détail                                               |
-| ------------------------------------- | ---------------------------------------------------- |
-| Modifier la page                      | Logo, description, adresse, site, téléphone          |
-| Publier au nom de la page             |                                                      |
-| Ajouter un administrateur             | Uniquement parmi ses relations                       |
-| Retirer un administrateur             | Jamais le dernier                                    |
-| Publier une offre                     | Seulement si la page est validée                     |
-| Modifier, clôturer, rouvrir une offre |                                                      |
-| Consulter les candidatures reçues     | Profil et message de chaque candidat                 |
-| Suivre les offres de ses pages        | Page « Mes candidatures » → offres de mes organismes |
+| Action                                            | Détail                                                  |
+| ------------------------------------------------- | ------------------------------------------------------- |
+| Modifier la page                                  | Logo, description, adresse, site, téléphone             |
+| Publier au nom de la page                         |                                                         |
+| Ajouter un administrateur                         | Uniquement parmi ses relations                          |
+| Retirer un administrateur                         | Jamais le dernier                                       |
+| Publier une offre                                 | Seulement si la page est validée                        |
+| Modifier, clôturer, rouvrir une offre             |                                                         |
+| Consulter les candidatures reçues                 | Profil et message de chaque candidat                    |
+| Suivre les offres de ses pages                    | Page « Mes candidatures » → offres de mes organismes    |
+| Signaler sa page « de garde » jusqu’à une date    | Pastille verte dans l’annuaire                          |
+| Ajouter un lien de prise de rendez-vous           | Bouton « Prendre rendez-vous » sur la page (lien https) |
+| Confirmer la présence des inscrits à un événement | Par l’organisateur ; ouvre droit à l’attestation        |
 
 Refusé : postuler à l’offre de sa propre page ; voir les candidatures d’une
 autre page.
@@ -213,13 +234,14 @@ d’administrateur se donne en base de données, jamais depuis un formulaire.
 
 ## Ce qui n’existe pas encore
 
-| Manque                                                   | Conséquence aujourd’hui                         |
-| -------------------------------------------------------- | ----------------------------------------------- |
-| Recommandations écrites, section « Sélection » du profil |                                                 |
-| Articles longs et vidéos dans une publication            | Texte, images, PDF et sondage uniquement        |
-| Abonnés d’un membre (suivre sans être en relation)       | Seules les relations existent                   |
-| Alertes d’offres                                         |                                                 |
-| Notifications push et par e-mail                         | Les notifications se lisent dans l’application  |
-| Messagerie en temps réel, pièces jointes, groupes        | Actualisation toutes les 8 secondes, texte seul |
-| Arabe et anglais                                         | Interface en français uniquement                |
-| Connexion unique avec les autres services Shita          | Compte ShitaConnect séparé                      |
+| Manque                                                     | Conséquence aujourd’hui                                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Recommandations écrites, section « Sélection » du profil   |                                                                                             |
+| Articles longs et vidéos dans une publication              | Texte, images, PDF et sondage uniquement                                                    |
+| Abonnés d’un membre (suivre sans être en relation)         | Seules les relations existent                                                               |
+| Alertes d’offres                                           |                                                                                             |
+| Notifications push et par e-mail                           | Les notifications se lisent dans l’application                                              |
+| Messagerie en temps réel, pièces jointes, groupes          | Actualisation toutes les 8 secondes, texte seul                                             |
+| Arabe et anglais                                           | Interface en français uniquement                                                            |
+| Signalement des annonces, remplacements et demandes d’avis | Seules les publications et commentaires se signalent                                        |
+| Connexion unique avec les autres services Shita            | Compte ShitaConnect séparé ; seul un lien de prise de rendez-vous relie une page à Shitadoc |

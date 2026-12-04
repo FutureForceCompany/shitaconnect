@@ -2,6 +2,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     BadgeCheck,
+    CalendarCheck,
     Clock,
     Globe,
     MapPin,
@@ -22,6 +23,7 @@ import PostComposer from '@/components/connect/PostComposer.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { dayDate } from '@/lib/format';
 import jobRoutes from '@/routes/jobs';
 import routes from '@/routes/organizations';
 import adminRoutes from '@/routes/organizations/admins';
@@ -37,6 +39,8 @@ const props = defineProps<{
         latitude: number | null;
         longitude: number | null;
         maps_url: string | null;
+        on_duty_until: string | null;
+        booking_url: string | null;
         google: { rating: number; reviews: number } | null;
     };
     isAdmin: boolean;
@@ -131,6 +135,14 @@ const removeAdmin = (member: Member) => {
                             </span>
                         </a>
                         <Badge
+                            v-if="organization.on_duty_until"
+                            class="mt-2"
+                            data-test="on-duty"
+                        >
+                            De garde jusqu’au
+                            {{ dayDate(organization.on_duty_until) }}
+                        </Badge>
+                        <Badge
                             v-if="organization.status !== 'approved'"
                             variant="secondary"
                             class="mt-2"
@@ -149,6 +161,16 @@ const removeAdmin = (member: Member) => {
                             @click="follow"
                         >
                             {{ isFollowing ? 'Abonné' : 'Suivre' }}
+                        </Button>
+                        <Button v-if="organization.booking_url" as-child>
+                            <a
+                                :href="organization.booking_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <CalendarCheck class="size-4" /> Prendre
+                                rendez-vous
+                            </a>
                         </Button>
                         <Button
                             v-if="organization.phone"

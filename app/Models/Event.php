@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $starts_at
  * @property Carbon|null $ends_at
  * @property Carbon|null $cancelled_at
+ * @property string|null $training_hours
  * @property-read User $organizer
  * @property-read Organization|null $organization
  * @property-read Group|null $group
@@ -99,6 +100,6 @@ class Event extends Model
      */
     public function attendees(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'event_attendees')->withTimestamps();
+        return $this->belongsToMany(User::class, 'event_attendees')->withPivot('attended_at')->withTimestamps();
     }
 }

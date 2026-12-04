@@ -4,14 +4,18 @@ namespace Database\Seeders;
 
 use App\Enums\Availability;
 use App\Enums\ContractType;
+use App\Enums\ListingCategory;
 use App\Enums\OrganizationType;
 use App\Enums\Profession;
+use App\Models\AdviceRequest;
 use App\Models\Connection;
 use App\Models\Conversation;
 use App\Models\Event;
 use App\Models\Group;
+use App\Models\Listing;
 use App\Models\Organization;
 use App\Models\ProfileView;
+use App\Models\Replacement;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -147,6 +151,46 @@ class DatabaseSeeder extends Seeder
             'starts_at' => now()->addDays(5)->setTime(20, 30), 'ends_at' => now()->addDays(5)->setTime(21, 30),
         ]);
         $webinar->attendees()->attach([$salma->id]);
+
+        // A past training session: Salma's attendance was confirmed.
+        $workshop = Event::query()->create([
+            'user_id' => $karim->id, 'organization_id' => $clinic->id, 'title' => 'Atelier : gestion des voies aériennes',
+            'description' => 'Atelier pratique sur mannequin.', 'format' => Event::IN_PERSON, 'location' => 'Clinique Anfa',
+            'city' => 'Casablanca', 'starts_at' => now()->subDays(20)->setTime(14, 0), 'ends_at' => now()->subDays(20)->setTime(18, 0),
+            'training_hours' => 4,
+        ]);
+        $workshop->attendees()->attach([$karim->id, $salma->id], ['attended_at' => now()->subDays(20)]);
+        $workshop->attendees()->attach($nadia->id);
+
+        $pharmacy->update(['address' => 'Avenue Mohammed V', 'phone' => '+212 5 37 00 00 00', 'latitude' => 34.0180, 'longitude' => -6.8370, 'on_duty_until' => now()->addDays(2)->toDateString()]);
+
+        $advice = AdviceRequest::query()->create([
+            'user_id' => $karim->id, 'profession' => Profession::Doctor, 'specialty' => 'Dermatologie',
+            'title' => 'Éruption sous traitement : quand réorienter ?',
+            'body' => 'Question générale, sans donnée identifiante : devant une éruption apparue quelques jours après l’introduction d’un nouveau traitement, quels critères vous font demander un avis spécialisé en urgence ?',
+        ]);
+        $advice->replies()->create(['thread_user_id' => $salma->id, 'user_id' => $salma->id, 'body' => 'Signes de gravité à rechercher : atteinte muqueuse, décollement, fièvre, altération de l’état général. Dans ces cas, avis le jour même.']);
+
+        $nadia->update(['availability' => Availability::Replacement]);
+        Replacement::query()->create([
+            'user_id' => $salma->id, 'kind' => Replacement::REPLACEMENT, 'profession' => Profession::Doctor, 'specialty' => 'Dermatologie',
+            'city' => 'Casablanca', 'starts_on' => now()->addDays(30)->toDateString(), 'ends_on' => now()->addDays(44)->toDateString(),
+            'details' => 'Cabinet de ville, consultations du lundi au vendredi. Secrétariat sur place.',
+        ]);
+        Replacement::query()->create([
+            'user_id' => $youssef->id, 'kind' => Replacement::DUTY, 'profession' => Profession::Pharmacist,
+            'city' => 'Rabat', 'starts_on' => now()->addDays(9)->toDateString(), 'ends_on' => now()->addDays(10)->toDateString(),
+            'details' => 'Garde de week-end à l’officine.',
+        ]);
+
+        Listing::query()->create([
+            'user_id' => $hind->id, 'category' => ListingCategory::Equipment, 'title' => 'Fauteuil dentaire, très bon état',
+            'description' => 'Fauteuil révisé, vendu pour renouvellement du plateau technique. Visible sur rendez-vous.', 'price' => 38000, 'city' => 'Tanger',
+        ]);
+        Listing::query()->create([
+            'user_id' => $youssef->id, 'category' => ListingCategory::Premises, 'title' => 'Local professionnel à partager, centre-ville',
+            'description' => 'Deux salles de consultation disponibles trois jours par semaine, salle d’attente commune.', 'city' => 'Rabat', 'contact_phone' => '+212 6 00 00 00 00',
+        ]);
 
         $question = $post($karim, "Garde de nuit aux urgences : quelle durée vous paraît la plus tenable ? L’avis de @{$salma->name} m’intéresse. #organisation", null, 3);
         $question->mentionedUsers()->attach($salma->id);

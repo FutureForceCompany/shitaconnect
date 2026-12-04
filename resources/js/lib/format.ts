@@ -71,3 +71,17 @@ export function clock(iso: string): string {
         minute: '2-digit',
     });
 }
+
+/** "12 mars 2027" from a plain date (no time-zone shift). */
+export function dayDate(date: string): string {
+    return new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
+}
+
+/** "12 500 MAD" */
+export function price(amount: number): string {
+    return `${amount.toLocaleString('fr-FR')} MAD`;
+}

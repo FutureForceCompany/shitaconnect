@@ -25,6 +25,8 @@ const props = defineProps<{
         phone: string | null;
         description: string | null;
         opening_hours: string | null;
+        on_duty_until: string | null;
+        booking_url: string | null;
         latitude: number | null;
         longitude: number | null;
         logo: string | null;
@@ -41,6 +43,8 @@ const form = useForm<{
     phone: string;
     description: string;
     opening_hours: string;
+    on_duty_until: string;
+    booking_url: string;
     latitude: number | null;
     longitude: number | null;
     logo: File | null;
@@ -53,6 +57,8 @@ const form = useForm<{
     phone: props.organization?.phone ?? '',
     description: props.organization?.description ?? '',
     opening_hours: props.organization?.opening_hours ?? '',
+    on_duty_until: props.organization?.on_duty_until ?? '',
+    booking_url: props.organization?.booking_url ?? '',
     latitude: props.organization?.latitude ?? null,
     longitude: props.organization?.longitude ?? null,
     logo: null,
@@ -73,6 +79,7 @@ const clearPin = () => {
 
 // Kept out of the template: a literal "//" in an attribute confuses vue-tsc.
 const websitePlaceholder = 'https://www.exemple.ma';
+const bookingPlaceholder = 'https://…';
 
 const submit = () =>
     form.post(
@@ -185,6 +192,28 @@ const submit = () =>
                         placeholder="Lun–Ven 9 h–18 h, Sam 9 h–13 h"
                     />
                     <InputError :message="form.errors.opening_hours" />
+                </div>
+                <div class="grid gap-2">
+                    <Label for="duty">De garde jusqu’au (facultatif)</Label>
+                    <Input id="duty" v-model="form.on_duty_until" type="date" />
+                    <p class="text-xs text-muted-foreground">
+                        Pharmacie ou cabinet de garde : signalé dans l’annuaire
+                        jusqu’à cette date.
+                    </p>
+                    <InputError :message="form.errors.on_duty_until" />
+                </div>
+                <div class="grid gap-2">
+                    <Label for="booking">Lien de prise de rendez-vous</Label>
+                    <Input
+                        id="booking"
+                        v-model="form.booking_url"
+                        type="url"
+                        :placeholder="bookingPlaceholder"
+                    />
+                    <p class="text-xs text-muted-foreground">
+                        Par exemple votre page Shitadoc.
+                    </p>
+                    <InputError :message="form.errors.booking_url" />
                 </div>
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="description">Présentation</Label>

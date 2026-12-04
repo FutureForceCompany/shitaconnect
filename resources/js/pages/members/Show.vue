@@ -3,7 +3,9 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import ReportDialog from '@/components/connect/ReportDialog.vue';
 import {
+    Award,
     BadgeCheck,
+    QrCode,
     BriefcaseBusiness,
     Building2,
     GraduationCap,
@@ -58,6 +60,7 @@ const props = defineProps<{
     canBlock: boolean;
     completion: ProfileCompletion | null;
     pages: Organization[];
+    trainings: { id: number; title: string; date: string; hours: number }[];
     connection: {
         id: number;
         status: 'pending' | 'accepted';
@@ -181,6 +184,11 @@ const message = () => router.post(messages.start(props.member.id).url);
                         <Button v-if="isSelf" variant="outline" as-child>
                             <Link :href="me.edit()">
                                 <Pencil class="size-4" /> Modifier le profil
+                            </Link>
+                        </Button>
+                        <Button v-if="isSelf" variant="outline" as-child>
+                            <Link :href="me.card()">
+                                <QrCode class="size-4" /> Ma carte
                             </Link>
                         </Button>
                         <template v-else-if="!connection">
@@ -405,6 +413,38 @@ const message = () => router.post(messages.start(props.member.id).url);
                                     .filter(Boolean)
                                     .join(' – ')
                             }}
+                        </p>
+                    </div>
+                </li>
+            </ul>
+        </Panel>
+
+        <Panel v-if="trainings.length" title="Formations suivies">
+            <template #actions>
+                <span class="text-sm text-muted-foreground">
+                    {{
+                        trainings
+                            .reduce((sum, item) => sum + item.hours, 0)
+                            .toLocaleString('fr-FR')
+                    }}
+                    h au total
+                </span>
+            </template>
+            <ul class="space-y-3">
+                <li
+                    v-for="training in trainings"
+                    :key="training.id"
+                    class="flex gap-3"
+                >
+                    <Award class="mt-0.5 size-5 shrink-0 text-brand-ink" />
+                    <div>
+                        <p class="text-sm font-semibold">
+                            {{ training.title }}
+                        </p>
+                        <p class="text-xs text-muted-foreground">
+                            {{ monthYear(training.date) }} ·
+                            {{ training.hours.toLocaleString('fr-FR') }} h ·
+                            présence confirmée par l’organisateur
                         </p>
                     </div>
                 </li>

@@ -32,6 +32,8 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $google_rating
  * @property int|null $google_reviews
  * @property Carbon|null $google_synced_at
+ * @property Carbon|null $on_duty_until
+ * @property string|null $booking_url
  * @property AccountStatus $status
  * @property int|null $created_by
  * @property-read string|null $logo
@@ -50,6 +52,7 @@ class Organization extends Model
             'status' => AccountStatus::class,
             'reviewed_at' => 'datetime',
             'google_synced_at' => 'datetime',
+            'on_duty_until' => 'date',
         ];
     }
 
@@ -85,6 +88,14 @@ class Organization extends Model
             : implode(', ', array_filter([$this->address ? $this->name : null, $this->address, $this->address ? $this->city : null]));
 
         return $query !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($query) : null;
+    }
+
+    /**
+     * On call today (duty pharmacy, on-call practice…).
+     */
+    public function isOnDuty(): bool
+    {
+        return $this->on_duty_until !== null && $this->on_duty_until->endOfDay()->isFuture();
     }
 
     public function isAdministeredBy(User $user): bool

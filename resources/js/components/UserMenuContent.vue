@@ -3,9 +3,14 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Bookmark,
     CalendarDays,
+    CalendarRange,
     LogOut,
+    MapPinned,
+    MessagesSquare,
+    QrCode,
     Settings,
     ShieldCheck,
+    Store,
     UserRound,
     UsersRound,
 } from '@lucide/vue';
@@ -16,7 +21,11 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
-import { logout } from '@/routes';
+import { directory, logout } from '@/routes';
+import advice from '@/routes/advice';
+import listings from '@/routes/listings';
+import me from '@/routes/me';
+import replacements from '@/routes/replacements';
 import events from '@/routes/events';
 import groups from '@/routes/groups';
 import saved from '@/routes/saved';
@@ -65,6 +74,39 @@ const page = usePage();
             <Link class="block w-full cursor-pointer" :href="events.index()">
                 <CalendarDays class="mr-2 h-4 w-4" />
                 Événements
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="user.status === 'approved'" :as-child="true">
+            <Link class="block w-full cursor-pointer" :href="advice.index()">
+                <MessagesSquare class="mr-2 h-4 w-4" />
+                Avis entre confrères
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="user.status === 'approved'" :as-child="true">
+            <Link
+                class="block w-full cursor-pointer"
+                :href="replacements.index()"
+            >
+                <CalendarRange class="mr-2 h-4 w-4" />
+                Remplacements et gardes
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="user.status === 'approved'" :as-child="true">
+            <Link class="block w-full cursor-pointer" :href="listings.index()">
+                <Store class="mr-2 h-4 w-4" />
+                Annonces
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="user.status === 'approved'" :as-child="true">
+            <Link class="block w-full cursor-pointer" :href="directory()">
+                <MapPinned class="mr-2 h-4 w-4" />
+                Annuaire
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="user.status === 'approved'" :as-child="true">
+            <Link class="block w-full cursor-pointer" :href="me.card()">
+                <QrCode class="mr-2 h-4 w-4" />
+                Ma carte QR
             </Link>
         </DropdownMenuItem>
         <DropdownMenuItem v-if="user.status === 'approved'" :as-child="true">

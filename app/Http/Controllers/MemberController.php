@@ -14,6 +14,7 @@ use App\Support\PostFeed;
 use App\Support\Present;
 use App\Support\ProfileCompletion;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -67,6 +68,15 @@ class MemberController extends Controller
             'completion' => $viewer->is($user) ? ProfileCompletion::for($user) : null,
             'pages' => $user->administeredOrganizations()->approved()->get()
                 ->map(fn (Organization $o): array => Present::organization($o))->all(),
+            'trainings' => DB::table('event_attendees')->join('events', 'events.id', '=', 'event_attendees.event_id')
+                ->where('event_attendees.user_id', $user->id)->whereNotNull('event_attendees.attended_at')
+                ->whereNotNull('events.training_hours')->whereNull('events.cancelled_at')
+                ->orderByDesc('events.starts_at')->limit(30)
+                ->get(['events.id', 'events.title', 'events.starts_at', 'events.training_hours'])
+                ->map(fn (object $row): array => [
+                    'id' => (int) $row->id, 'title' => (string) $row->title,
+                    'date' => substr((string) $row->starts_at, 0, 10), 'hours' => (float) $row->training_hours,
+                ])->all(),
             'canBlock' => ! $viewer->is($user) && ! $user->is_admin,
             'connection' => $connection ? [
                 'id' => $connection->id,

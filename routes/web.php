@@ -3,11 +3,14 @@
 use App\Http\Controllers\Admin\MemberAdminController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\VerificationController;
+use App\Http\Controllers\AdviceController;
 use App\Http\Controllers\BlockController;
+use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\JobController;
+use App\Http\Controllers\ListingController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MyProfileController;
@@ -18,6 +21,7 @@ use App\Http\Controllers\PendingController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostShowController;
 use App\Http\Controllers\ProfileViewController;
+use App\Http\Controllers\ReplacementController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavedController;
 use App\Http\Controllers\SearchController;
@@ -126,6 +130,36 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('messages/{conversation}', [MessageController::class, 'show'])->name('messages.show');
     Route::post('messages/with/{user}', [MessageController::class, 'start'])->name('messages.start');
+
+    Route::get('advice', [AdviceController::class, 'index'])->name('advice.index');
+    Route::get('advice/create', [AdviceController::class, 'create'])->name('advice.create');
+    Route::post('advice', [AdviceController::class, 'store'])->middleware('throttle:20,1')->name('advice.store');
+    Route::get('advice/{advice}', [AdviceController::class, 'show'])->whereNumber('advice')->name('advice.show');
+    Route::post('advice/{advice}/replies', [AdviceController::class, 'reply'])->middleware('throttle:60,1')->name('advice.reply');
+    Route::patch('advice/{advice}/close', [AdviceController::class, 'close'])->name('advice.close');
+    Route::delete('advice/{advice}', [AdviceController::class, 'destroy'])->name('advice.destroy');
+
+    Route::get('replacements', [ReplacementController::class, 'index'])->name('replacements.index');
+    Route::get('replacements/create', [ReplacementController::class, 'create'])->name('replacements.create');
+    Route::post('replacements', [ReplacementController::class, 'store'])->middleware('throttle:20,1')->name('replacements.store');
+    Route::get('replacements/{replacement}', [ReplacementController::class, 'show'])->whereNumber('replacement')->name('replacements.show');
+    Route::post('replacements/{replacement}/apply', [ReplacementController::class, 'apply'])->name('replacements.apply');
+    Route::patch('replacements/{replacement}/fill', [ReplacementController::class, 'fill'])->name('replacements.fill');
+    Route::delete('replacements/{replacement}', [ReplacementController::class, 'destroy'])->name('replacements.destroy');
+
+    Route::get('listings', [ListingController::class, 'index'])->name('listings.index');
+    Route::get('listings/create', [ListingController::class, 'create'])->name('listings.create');
+    Route::post('listings', [ListingController::class, 'store'])->middleware('throttle:20,1')->name('listings.store');
+    Route::get('listings/{listing}', [ListingController::class, 'show'])->whereNumber('listing')->name('listings.show');
+    Route::get('listings/{listing}/edit', [ListingController::class, 'edit'])->name('listings.edit');
+    Route::post('listings/{listing}', [ListingController::class, 'update'])->whereNumber('listing')->name('listings.update');
+    Route::patch('listings/{listing}/close', [ListingController::class, 'close'])->name('listings.close');
+    Route::delete('listings/{listing}', [ListingController::class, 'destroy'])->name('listings.destroy');
+
+    Route::get('directory', DirectoryController::class)->name('directory');
+    Route::inertia('me/card', 'members/Card')->name('me.card');
+    Route::patch('events/{event}/attendance/{user}', [EventController::class, 'attendance'])->name('events.attendance');
+    Route::get('events/{event}/certificate', [EventController::class, 'certificate'])->name('events.certificate');
 
     Route::get('blocks', [BlockController::class, 'index'])->name('blocks.index');
     Route::post('blocks/{user}', [BlockController::class, 'store'])->name('blocks.store');

@@ -23,8 +23,17 @@ const props = defineProps<{
     event: EventItem & { url: string | null };
     isAttending: boolean;
     canManage: boolean;
-    attendees: Member[];
+    attendees: (Member & { attended: boolean | null })[];
+    hasCertificate: boolean;
+    canMarkAttendance: boolean;
 }>();
+
+const markAttendance = (memberId: number) =>
+    router.patch(
+        routes.attendance([props.event.id, memberId]).url,
+        {},
+        { preserveScroll: true },
+    );
 
 const attend = () =>
     router.post(
@@ -166,10 +175,53 @@ const cancel = () => {
             </p>
         </Panel>
 
+        <Panel
+            v-if="event.training_hours !== null"
+            title="Formation"
+            data-test="training"
+        >
+            <p class="text-sm">
+                Cette session compte
+                <span class="font-semibold">
+                    {{ event.training_hours.toLocaleString('fr-FR') }}
+                    heure{{ event.training_hours > 1 ? 's' : '' }}
+                </span>
+                de formation. Une attestation est délivrée aux participants dont
+                l’organisateur confirme la présence.
+            </p>
+            <Button v-if="hasCertificate" class="mt-3" as-child>
+                <Link :href="routes.certificate(event.id)">
+                    Voir mon attestation
+                </Link>
+            </Button>
+        </Panel>
+
         <Panel :title="`Participants (${event.attendees_count})`">
+            <p
+                v-if="canMarkAttendance"
+                class="mb-4 text-sm text-muted-foreground"
+            >
+                Confirmez la présence de chaque participant<template
+                    v-if="event.training_hours !== null"
+                >
+                    pour lui délivrer son attestation</template
+                >.
+            </p>
             <ul v-if="attendees.length" class="space-y-4">
                 <li v-for="member in attendees" :key="member.id">
-                    <MemberRow :member="member" />
+                    <MemberRow :member="member">
+                        <Button
+                            v-if="canMarkAttendance"
+                            size="sm"
+                            :variant="member.attended ? 'default' : 'outline'"
+                            :aria-pressed="!!member.attended"
+                            @click="markAttendance(member.id)"
+                        >
+                            {{
+                                member.attended ? 'Présent' : 'Marquer présent'
+                            }}
+                        </Button>
+                    </MemberRow>
                 </li>
             </ul>
             <p v-else class="text-sm text-muted-foreground">

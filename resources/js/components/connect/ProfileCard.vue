@@ -5,6 +5,11 @@ import {
     BriefcaseBusiness,
     BadgeCheck,
     Building2,
+    CalendarRange,
+    MapPinned,
+    MessagesSquare,
+    QrCode,
+    Store,
     Plus,
     CalendarDays,
     UsersRound,
@@ -12,7 +17,11 @@ import {
 import { computed } from 'vue';
 import CompletionMeter from '@/components/connect/CompletionMeter.vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
+import { directory } from '@/routes';
+import advice from '@/routes/advice';
 import events from '@/routes/events';
+import listings from '@/routes/listings';
+import replacements from '@/routes/replacements';
 import groups from '@/routes/groups';
 import jobs from '@/routes/jobs';
 import me from '@/routes/me';
@@ -145,6 +154,41 @@ const user = computed(() => usePage().props.auth.user);
             >
                 <CalendarDays class="size-4 text-muted-foreground" />
                 Événements
+            </Link>
+            <Link
+                :href="advice.index()"
+                class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+            >
+                <MessagesSquare class="size-4 text-muted-foreground" />
+                Avis entre confrères
+            </Link>
+            <Link
+                :href="replacements.index()"
+                class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+            >
+                <CalendarRange class="size-4 text-muted-foreground" />
+                Remplacements et gardes
+            </Link>
+            <Link
+                :href="listings.index()"
+                class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+            >
+                <Store class="size-4 text-muted-foreground" />
+                Annonces
+            </Link>
+            <Link
+                :href="directory()"
+                class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+            >
+                <MapPinned class="size-4 text-muted-foreground" />
+                Annuaire sur carte
+            </Link>
+            <Link
+                :href="me.card()"
+                class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+            >
+                <QrCode class="size-4 text-muted-foreground" />
+                Ma carte QR
             </Link>
             <Link
                 :href="jobs.mine()"

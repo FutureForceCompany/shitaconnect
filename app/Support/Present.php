@@ -198,6 +198,7 @@ class Present
             'cancelled' => $event->cancelled_at !== null,
             'past' => $event->isPast(),
             'attendees_count' => (int) ($event->attendees_count ?? 0),
+            'training_hours' => $event->training_hours !== null ? (float) $event->training_hours : null,
             'organizer' => self::member($event->organizer),
             'organization' => $event->organization ? self::organization($event->organization) : null,
             'group' => $event->group ? ['slug' => $event->group->slug, 'name' => $event->group->name] : null,

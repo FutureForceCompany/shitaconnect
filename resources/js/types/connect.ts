@@ -78,6 +78,8 @@ export type EventItem = {
     cancelled: boolean;
     past: boolean;
     attendees_count: number;
+    /** Set for a training session that gives a certificate. */
+    training_hours: number | null;
     organizer: Member;
     organization: Organization | null;
     group: GroupRef | null;
@@ -187,4 +189,45 @@ export type ProfileCompletion = {
     percent: number;
     next: string | null;
     steps: { key: string; label: string; done: boolean; weight: number }[];
+};
+
+export type AdviceItem = {
+    id: number;
+    title: string;
+    body: string;
+    profession: string | null;
+    specialty: string | null;
+    closed: boolean;
+    created_at: string;
+    author: Member;
+};
+
+export type ReplacementItem = {
+    id: number;
+    kind: string;
+    profession: string;
+    specialty: string | null;
+    city: string;
+    starts_on: string;
+    ends_on: string;
+    details: string | null;
+    filled: boolean;
+    open: boolean;
+    author: Member;
+};
+
+export type ListingItem = {
+    id: number;
+    category: string;
+    title: string;
+    description: string;
+    price: number | null;
+    city: string;
+    image: string | null;
+    contact_phone: string | null;
+    closed: boolean;
+    created_at: string;
+    author: Member;
+    mine: boolean;
+    can_delete: boolean;
 };

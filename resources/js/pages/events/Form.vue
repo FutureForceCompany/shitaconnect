@@ -22,6 +22,7 @@ const props = defineProps<{
         url: string | null;
         starts_at: string;
         ends_at: string | null;
+        training_hours: number | null;
         organization_id: number | null;
         group_id: number | null;
     } | null;
@@ -39,6 +40,7 @@ const form = useForm({
     url: props.event?.url ?? '',
     starts_at: props.event?.starts_at ?? '',
     ends_at: props.event?.ends_at ?? '',
+    training_hours: props.event?.training_hours ?? ('' as number | string),
     organization_id: props.event?.organization_id
         ? String(props.event.organization_id)
         : '',
@@ -96,6 +98,24 @@ const submit = () =>
                         type="datetime-local"
                     />
                     <InputError :message="form.errors.ends_at" />
+                </div>
+                <div class="grid gap-2 sm:col-span-2">
+                    <Label for="hours">
+                        Heures de formation (facultatif)
+                    </Label>
+                    <Input
+                        id="hours"
+                        v-model="form.training_hours"
+                        type="number"
+                        min="0.5"
+                        max="99"
+                        step="0.5"
+                    />
+                    <p class="text-xs text-muted-foreground">
+                        Renseignez-les pour délivrer une attestation aux
+                        participants dont vous confirmerez la présence.
+                    </p>
+                    <InputError :message="form.errors.training_hours" />
                 </div>
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="format">Format</Label>
