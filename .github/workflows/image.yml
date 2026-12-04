@@ -1,0 +1,35 @@
+name: production image
+
+# Builds the production image and starts the whole stack the way the server
+# does, so a broken Dockerfile is caught before a deployment.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install as on a server
+        run: deploy/shita.sh install localhost
+
+      - name: The site answers through the proxy
+        run: |
+          curl --fail --silent --show-error --insecure --retry 10 --retry-delay 3 --retry-all-errors https://localhost/up > /dev/null
+          curl --fail --silent --show-error --insecure https://localhost/login | grep -q ShitaConnect
+
+      - name: Logs on failure
+        if: failure()
+        run: deploy/shita.sh logs 200

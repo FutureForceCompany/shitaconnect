@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# ShitaConnect on a server: install, update, back up.
+#
+#   deploy/shita.sh install [domain]   first installation (default: shitaconnect.futureforce.ma)
+#   deploy/shita.sh update             after "git pull": rebuild and restart
+#   deploy/shita.sh admin <email>      create or promote a Shita administrator
+#   deploy/shita.sh backup             database + uploaded files into ./backups
+#   deploy/shita.sh status | logs      state of the containers / application logs
+#
+# It never touches another application's containers or files. When another
+# proxy already holds ports 80/443, it stops and prints the few lines to add to
+# that proxy by hand.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+env_value() { grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' || true; }
+set_env() { # set_env KEY VALUE
+    if grep -qE "^$1=" .env; then
+        sed -i "s|^$1=.*|$1=$2|" .env
+    else
+        echo "$1=$2" >> .env
+    fi
+}
+
+compose() {
+    local mode
+    mode="$(env_value DEPLOY_MODE)"
+    docker compose --env-file .env -f deploy/docker-compose.prod.yml -f "deploy/docker-compose.${mode:-caddy}.yml" "$@"
+}
+
+need_docker() {
+    docker compose version >/dev/null 2>&1 || { echo "Docker et son extension « compose » sont nécessaires sur ce serveur." >&2; exit 1; }
+}
+
+port_owner() { # prints the container publishing host port $1, if any
+    docker ps --format '{{.Names}} {{.Ports}}' | awk -v p=":$1->" 'index($0, p) { print $1; exit }'
+}
+
+install() {
+    need_docker
+    local domain="${1:-shitaconnect.futureforce.ma}"
+
+    if [ ! -f .env ]; then
+        cp deploy/env.production.example .env
+        chmod 600 .env
+        set_env APP_KEY "base64:$(openssl rand -base64 32)"
+        set_env DB_PASSWORD "$(openssl rand -hex 24)"
+        echo "Fichier .env créé (clé de l’application et mot de passe de la base générés)."
+    fi
+
+    set_env APP_DOMAIN "$domain"
+    set_env APP_URL "https://$domain"
+
+    # Who holds the web ports? Ours from an earlier run, nobody, or another application.
+    local owner
+    owner="$(port_owner 443)"
+    [ -n "$owner" ] || owner="$(port_owner 80)"
+
+    if [ -z "$owner" ] || [[ "$owner" == shitaconnect-* ]]; then
+        if [ -z "$owner" ] && command -v ss >/dev/null && ss -ltn 2>/dev/null | grep -qE ':(80|443)\s'; then
+            echo "Les ports 80/443 sont occupés par un programme hors Docker (nginx, apache…)." >&2
+            echo "Indiquez DEPLOY_MODE=shared et PROXY_NETWORK dans .env, ou libérez ces ports, puis relancez." >&2
+            exit 1
+        fi
+        set_env DEPLOY_MODE caddy
+        echo "Ports 80/443 libres : ShitaConnect installe son propre proxy (certificat automatique)."
+    else
+        local network
+        network="$(docker inspect "$owner" --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{"\n"}}{{end}}' | head -1)"
+        set_env DEPLOY_MODE shared
+        set_env PROXY_NETWORK "$network"
+        echo "Les ports 80/443 sont tenus par le conteneur « $owner » (réseau « $network »)."
+        echo "ShitaConnect s’installe derrière lui, sans le modifier."
+    fi
+
+    compose build shitaconnect-app
+    compose up -d
+    wait_healthy
+
+    if [ "$(env_value DEPLOY_MODE)" = shared ]; then
+        cat <<NOTE
+
+────────────────────────────────────────────────────────────────────────────
+ShitaConnect tourne, mais n’est pas encore visible sur internet.
+Il reste UNE modification, à faire par vous dans le proxy « $owner » :
+ajouter ce bloc à son Caddyfile, puis recharger Caddy (sans coupure).
+
+$domain {
+    encode zstd gzip
+    reverse_proxy shitaconnect-app:8080
+}
+
+    docker exec $owner caddy reload --config /etc/caddy/Caddyfile
+
+Ce script ne le fait pas lui-même : ce fichier appartient à une autre application.
+────────────────────────────────────────────────────────────────────────────
+NOTE
+    else
+        echo "Site en ligne : https://$domain (le certificat peut prendre une minute)."
+    fi
+
+    [ "$(env_value MAIL_MAILER)" != log ] || echo "ATTENTION : MAIL_MAILER=log — aucun e-mail ne part. Renseignez MAIL_* dans .env puis : deploy/shita.sh update"
+    echo "Créez maintenant le premier administrateur : deploy/shita.sh admin vous@exemple.ma"
+}
+
+wait_healthy() {
+    echo -n "Démarrage de l’application"
+    for _ in $(seq 1 60); do
+        if [ "$(docker inspect --format '{{.State.Health.Status}}' "$(compose ps -q shitaconnect-app)" 2>/dev/null)" = healthy ]; then
+            echo " — prête."
+            return 0
+        fi
+        echo -n "."
+        sleep 3
+    done
+    echo
+    echo "L’application ne répond pas. Journal :" >&2
+    compose logs --tail 40 shitaconnect-app >&2
+    exit 1
+}
+
+update() {
+    need_docker
+    compose build shitaconnect-app
+    compose up -d
+    wait_healthy
+}
+
+backup() {
+    need_docker
+    local dir stamp
+    stamp="$(date +%Y%m%d-%H%M%S)"
+    dir="backups/$stamp"
+    mkdir -p "$dir"
+    chmod 700 backups
+    compose exec -T shitaconnect-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' | gzip > "$dir/database.sql.gz"
+    compose exec -T shitaconnect-app tar -C /var/www/html/storage -czf - app > "$dir/files.tar.gz"
+    echo "Sauvegarde écrite dans $dir (à copier hors du serveur)."
+}
+
+case "${1:-}" in
+    install) install "${2:-}" ;;
+    update) update ;;
+    admin) [ -n "${2:-}" ] || { echo "Usage : deploy/shita.sh admin <email>" >&2; exit 1; }; compose exec shitaconnect-app php artisan shita:admin "$2" ;;
+    backup) backup ;;
+    status) compose ps ;;
+    logs) compose logs --tail "${2:-100}" shitaconnect-app ;;
+    *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

@@ -1,0 +1,104 @@
+# Déployer ShitaConnect
+
+Cible : `https://shitaconnect.futureforce.ma`, sur un serveur Ubuntu avec Docker
+(le même type d’installation que Derma-360 : conteneurs Docker, PostgreSQL,
+proxy Caddy pour le certificat).
+
+ShitaConnect a **sa propre base de données et ses propres conteneurs**. Rien
+n’est partagé avec une autre application, et le script d’installation ne
+modifie jamais les fichiers ni les conteneurs d’une autre application.
+
+## Avant de commencer
+
+1. **DNS** : créer un enregistrement `A` pour `shitaconnect.futureforce.ma`
+   pointant vers l’adresse IP du serveur.
+2. **E-mail** : un compte SMTP (par exemple une boîte `no-reply@futureforce.ma`).
+   Sans lui personne ne peut s’inscrire, car chaque membre doit confirmer son
+   adresse e-mail.
+3. **Accès au dépôt** depuis le serveur (clé de déploiement GitHub, comme pour
+   Derma-360).
+
+## Installation
+
+```bash
+git clone git@github.com:FutureForceCompany/shitaconnect.git /srv/shitaconnect
+```
+
+```bash
+cd /srv/shitaconnect && deploy/shita.sh install shitaconnect.futureforce.ma
+```
+
+Le script crée `.env` (clé de l’application et mot de passe de la base tirés au
+hasard), construit l’image, démarre la base et l’application, applique les
+migrations, puis regarde qui tient les ports 80 et 443 du serveur :
+
+- **Personne** : ShitaConnect démarre son propre proxy Caddy, qui obtient le
+  certificat tout seul. Le site est en ligne.
+- **Une autre application** (cas d’un serveur partagé avec Derma-360) :
+  ShitaConnect démarre **sans rien publier** et le script affiche le bloc à
+  ajouter au `Caddyfile` de ce proxy, avec la commande pour le recharger sans
+  coupure. Cette étape est laissée à la main, volontairement : c’est la seule
+  qui touche à l’autre application.
+
+    ```
+    shitaconnect.futureforce.ma {
+        encode zstd gzip
+        reverse_proxy shitaconnect-app:8080
+    }
+    ```
+
+Ensuite :
+
+```bash
+nano .env
+```
+
+pour renseigner `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_USERNAME`,
+`MAIL_PASSWORD`, puis :
+
+```bash
+deploy/shita.sh update
+```
+
+```bash
+deploy/shita.sh admin vous@futureforce.ma
+```
+
+Cette dernière commande crée le premier administrateur Shita (celui qui valide
+les inscriptions). Le jeu de démonstration (`db:seed`) refuse de s’installer en
+production : ses comptes ont un mot de passe connu.
+
+## Mises à jour
+
+```bash
+cd /srv/shitaconnect && git pull && deploy/shita.sh update
+```
+
+Les migrations s’appliquent au démarrage ; elles sont additives et les
+commandes destructrices sont interdites en production.
+
+## Sauvegardes
+
+```bash
+deploy/shita.sh backup
+```
+
+écrit la base (`pg_dump`) et les fichiers envoyés par les membres dans
+`backups/<date>/`. À planifier chaque nuit (cron) et à copier hors du serveur.
+
+Restaurer : `gunzip -c database.sql.gz | docker compose … exec -T shitaconnect-db psql -U shitaconnect shitaconnect`,
+puis extraire `files.tar.gz` dans le volume `storage`.
+
+## Diagnostic
+
+| Commande                 | Utilité                                 |
+| ------------------------ | --------------------------------------- |
+| `deploy/shita.sh status` | État des conteneurs                     |
+| `deploy/shita.sh logs`   | Journal de l’application                |
+| `https://…/up`           | Page de santé, à brancher sur une sonde |
+
+## Applications mobiles
+
+`mobile/www/site.json` pointe déjà vers `https://shitaconnect.futureforce.ma`.
+Voir [mobile/README.md](../mobile/README.md) pour la publication sur les stores,
+et `FIREBASE_CREDENTIALS` dans `.env` pour les notifications push.

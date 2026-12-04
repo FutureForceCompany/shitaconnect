@@ -18,6 +18,10 @@ return [
     // Password of the demo accounts created by `php artisan db:seed` (local only).
     'seed_user_password' => env('SEED_USER_PASSWORD', 'password'),
 
+    // Reverse proxies whose forwarded headers (https, visitor address) are
+    // believed: comma-separated addresses or ranges, or * behind a private proxy.
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

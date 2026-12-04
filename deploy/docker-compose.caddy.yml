@@ -1,0 +1,21 @@
+# Overlay for a server dedicated to ShitaConnect: Caddy takes ports 80/443 and
+# obtains the certificate for APP_DOMAIN by itself.
+services:
+    shitaconnect-caddy:
+        image: caddy:2-alpine
+        restart: unless-stopped
+        ports:
+            - '80:80'
+            - '443:443'
+        environment:
+            APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in .env}
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile:ro
+            - caddy_data:/data
+            - caddy_config:/config
+        depends_on:
+            - shitaconnect-app
+
+volumes:
+    caddy_data:
+    caddy_config:

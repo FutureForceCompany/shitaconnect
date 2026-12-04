@@ -80,6 +80,10 @@ Pour nommer le premier administrateur en production :
 php artisan tinker --execute="App\Models\User::where('email', 'vous@exemple.ma')->first()->forceFill(['is_admin' => true, 'status' => 'approved'])->save();"
 ```
 
+## Mise en production
+
+Voir [docs/deploiement.md](docs/deploiement.md) : Docker, PostgreSQL et Caddy, installés par `deploy/shita.sh install`.
+
 ## Réglages facultatifs
 
 - `GOOGLE_PLACES_API_KEY` : affiche la note Google et la position des pages d’organismes (API Places, facturée par Google). Sans clé, la carte et le lien « Itinéraire » fonctionnent quand même.

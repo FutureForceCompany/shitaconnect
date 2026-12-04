@@ -1,0 +1,15 @@
+# Overlay for a server where another proxy already holds ports 80/443 (for
+# example the Caddy of another application). ShitaConnect publishes nothing on
+# the internet by itself: it joins that proxy's Docker network, and the proxy forwards the domain to shitaconnect-app:8080.
+# Service names are deliberately unique (shitaconnect-*): on a shared network a
+# generic name such as "app" would answer for the other application too.
+services:
+    shitaconnect-app:
+        networks:
+            - default
+            - proxy
+
+networks:
+    proxy:
+        external: true
+        name: ${PROXY_NETWORK:?set PROXY_NETWORK in .env}

@@ -29,6 +29,13 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Demo accounts with a known password: never on the live site.
+        if (app()->isProduction()) {
+            $this->command->error('Le jeu de démonstration ne s’installe pas en production. Utilisez : php artisan shita:admin');
+
+            return;
+        }
+
         $password = (string) config('app.seed_user_password');
 
         $member = fn (string $name, string $email, Profession $profession, ?string $specialty, string $city, string $headline, array $extra = []): User => User::factory()->create([

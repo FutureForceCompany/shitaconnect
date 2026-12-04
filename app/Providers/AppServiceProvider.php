@@ -7,6 +7,7 @@ use App\Models\PushDevice;
 use App\Services\Fcm;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        if (is_string($proxies = config('app.trusted_proxies')) && $proxies !== '') {
+            TrustProxies::at($proxies === '*' ? '*' : array_map(trim(...), explode(',', $proxies)));
+        }
 
         // Signing out on a phone stops its push notifications.
         Event::listen(function (Logout $event): void {
