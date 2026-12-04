@@ -71,6 +71,12 @@ class DatabaseSeeder extends Seeder
 
         $clinic = $organization('Clinique Anfa', OrganizationType::Clinic, 'Casablanca', 'Clinique pluridisciplinaire : chirurgie, maternité, réanimation et imagerie.', $karim);
         $lab = $organization('Laboratoire Atlas', OrganizationType::Laboratory, 'Marrakech', 'Laboratoire d’analyses de biologie médicale accrédité.', $nadia);
+        $cabinet = $organization('Cabinet de dermatologie Dr Bennani', OrganizationType::Practice, 'Casablanca', 'Dermatologie médicale, pédiatrique et dermatoscopie digitale. Sur rendez-vous.', $salma);
+        $cabinet->update([
+            'address' => 'Boulevard d’Anfa', 'phone' => '+212 5 22 00 00 00', 'opening_hours' => "Lun–Ven 9 h–18 h\nSam 9 h–13 h",
+            'latitude' => 33.5912, 'longitude' => -7.6356,
+        ]);
+        $clinic->update(['address' => 'Quartier Anfa', 'phone' => '+212 5 22 11 11 11', 'latitude' => 33.5855, 'longitude' => -7.6430]);
         $pharmacy = $organization('Pharmacie Al Amal', OrganizationType::Pharmacy, 'Rabat', 'Pharmacie d’officine, conseil et préparations magistrales.', $youssef);
         Organization::factory()->pending()->create(['name' => 'Centre d’imagerie du Nord', 'slug' => 'centre-imagerie-du-nord', 'type' => OrganizationType::Imaging, 'city' => 'Tanger', 'created_by' => $hind->id])
             ->admins()->attach($hind->id);

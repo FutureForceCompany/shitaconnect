@@ -40,7 +40,11 @@ const toggleFollow = () => {
         <aside class="hidden md:block">
             <!-- Below xl there is no right column: its widgets stack here. -->
             <div class="space-y-3 xl:sticky xl:top-20">
-                <ProfileCard :stats="sidebar.stats" />
+                <ProfileCard
+                    :stats="sidebar.stats"
+                    :completion="sidebar.completion"
+                    :pages="sidebar.pages"
+                />
                 <FeedWidgets :sidebar="sidebar" class="xl:hidden" />
             </div>
         </aside>

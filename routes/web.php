@@ -22,10 +22,15 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavedController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SuggestController;
+use App\Support\Morocco;
 use Illuminate\Support\Facades\Route;
 
 // The only public page. Everything else requires a verified professional account.
 Route::get('/', fn () => auth()->check() ? redirect()->route('feed') : inertia('Welcome'))->name('home');
+
+// Public: the registration form needs the list of cities.
+Route::get('reference/cities', fn () => response()->json(Morocco::regions())->header('Cache-Control', 'public, max-age=3600'))
+    ->name('reference.cities');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('pending', [PendingController::class, 'show'])->name('pending');

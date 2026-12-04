@@ -3,7 +3,9 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import ReportDialog from '@/components/connect/ReportDialog.vue';
 import {
+    BadgeCheck,
     BriefcaseBusiness,
+    Building2,
     GraduationCap,
     MapPin,
     MessageSquare,
@@ -21,13 +23,23 @@ import connections from '@/routes/connections';
 import me from '@/routes/me';
 import messages from '@/routes/messages';
 import skillRoutes from '@/routes/skills';
-import type { Education, Experience, Member, Post } from '@/types';
+import CompletionMeter from '@/components/connect/CompletionMeter.vue';
+import organizationRoutes from '@/routes/organizations';
+import type {
+    Education,
+    Experience,
+    Member,
+    Organization,
+    Post,
+    ProfileCompletion,
+} from '@/types';
 
 const props = defineProps<{
     member: Member & {
         cover: string | null;
         bio: string | null;
         member_since: string | null;
+        verified_since: string | null;
         connections_count: number;
         mutual_count: number;
     };
@@ -44,6 +56,8 @@ const props = defineProps<{
     posts: Post[];
     isSelf: boolean;
     canBlock: boolean;
+    completion: ProfileCompletion | null;
+    pages: Organization[];
     connection: {
         id: number;
         status: 'pending' | 'accepted';
@@ -117,6 +131,16 @@ const message = () => router.post(messages.start(props.member.id).url);
                 >
                     <div class="min-w-0">
                         <h1 class="text-2xl font-bold">{{ member.name }}</h1>
+                        <p
+                            v-if="member.verified_since"
+                            class="flex items-center gap-1 text-sm font-medium text-brand-ink"
+                            data-test="verified"
+                            title="Statut professionnel et numéro d’inscription contrôlés par l’équipe Shita"
+                        >
+                            <BadgeCheck class="size-4 shrink-0" />
+                            Professionnel de santé vérifié · depuis
+                            {{ monthYear(member.verified_since) }}
+                        </p>
                         <p
                             v-if="member.availability"
                             class="my-1 inline-block rounded-full bg-brand-soft px-3 py-0.5 text-sm font-medium"
@@ -224,6 +248,56 @@ const message = () => router.post(messages.start(props.member.id).url);
             </span>
             <span class="text-brand-ink">Voir</span>
         </Link>
+
+        <Link
+            v-if="completion && completion.percent < 100"
+            :href="me.edit()"
+            class="block rounded-xl border bg-card px-4 py-3 shadow-xs hover:bg-muted"
+        >
+            <span class="flex justify-between text-sm">
+                <span class="font-semibold">
+                    Votre profil est complété à {{ completion.percent }} %
+                </span>
+                <span class="text-brand-ink">Compléter</span>
+            </span>
+            <CompletionMeter :percent="completion.percent" class="mt-2" />
+            <span class="mt-2 block text-xs text-muted-foreground">
+                Prochaine étape : {{ completion.next }}
+            </span>
+        </Link>
+
+        <Panel v-if="pages.length" title="Lieux d’exercice et pages">
+            <ul class="space-y-3">
+                <li v-for="page in pages" :key="page.id">
+                    <Link
+                        :href="organizationRoutes.show(page.slug)"
+                        class="flex items-center gap-3 hover:underline"
+                    >
+                        <MemberAvatar
+                            :name="page.name"
+                            :src="page.logo"
+                            size="sm"
+                            square
+                        />
+                        <span class="min-w-0">
+                            <span class="block truncate text-sm font-semibold">
+                                {{ page.name }}
+                            </span>
+                            <span
+                                class="flex items-center gap-1 text-xs text-muted-foreground"
+                            >
+                                <Building2 class="size-3" />
+                                {{
+                                    [page.type, page.city]
+                                        .filter(Boolean)
+                                        .join(' · ')
+                                }}
+                            </span>
+                        </span>
+                    </Link>
+                </li>
+            </ul>
+        </Panel>
 
         <Panel v-if="member.bio" title="À propos">
             <p class="text-[15px] leading-relaxed whitespace-pre-line">

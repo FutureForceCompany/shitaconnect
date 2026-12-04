@@ -8,6 +8,7 @@ use App\Models\JobOffer;
 use App\Models\Organization;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\GooglePlaces;
 use App\Support\PostFeed;
 use App\Support\Present;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,8 @@ use Inertia\Response;
 
 class OrganizationController extends Controller
 {
+    public function __construct(private readonly GooglePlaces $places) {}
+
     public function index(Request $request): Response
     {
         /** @var User $user */
@@ -71,6 +74,7 @@ class OrganizationController extends Controller
             'created_by' => $user->id,
             'logo_path' => $request->file('logo')?->store('logos', 'public'),
         ]);
+        $this->places->link($organization);
         $organization->admins()->attach($user->id);
         $organization->followers()->attach($user->id);
 
@@ -86,6 +90,7 @@ class OrganizationController extends Controller
         abort_unless($organization->isVisibleTo($user), 404);
 
         $organization->loadCount('followers');
+        $this->places->refresh($organization);
 
         $posts = PostFeed::query($user)->where('organization_id', $organization->id)->limit(10)->get();
 
@@ -96,6 +101,14 @@ class OrganizationController extends Controller
                 'website' => $organization->website,
                 'phone' => $organization->phone,
                 'description' => $organization->description,
+                'opening_hours' => $organization->opening_hours,
+                'latitude' => $organization->latitude !== null ? (float) $organization->latitude : null,
+                'longitude' => $organization->longitude !== null ? (float) $organization->longitude : null,
+                'maps_url' => $organization->mapsUrl(),
+                'google' => $organization->google_rating !== null ? [
+                    'rating' => (float) $organization->google_rating,
+                    'reviews' => (int) $organization->google_reviews,
+                ] : null,
             ],
             'isAdmin' => $isAdmin = $organization->isAdministeredBy($user),
             // Page management is only sent to the page administrators.
@@ -126,6 +139,9 @@ class OrganizationController extends Controller
                 'website' => $organization->website,
                 'phone' => $organization->phone,
                 'description' => $organization->description,
+                'opening_hours' => $organization->opening_hours,
+                'latitude' => $organization->latitude !== null ? (float) $organization->latitude : null,
+                'longitude' => $organization->longitude !== null ? (float) $organization->longitude : null,
                 'logo' => $organization->logo,
             ],
             'types' => OrganizationType::options(),
@@ -146,6 +162,11 @@ class OrganizationController extends Controller
         }
 
         $organization->update($data);
+
+        // The listing may change with the name or the address.
+        if ($organization->wasChanged(['name', 'address', 'city']) || $organization->google_place_id === null) {
+            $this->places->link($organization);
+        }
 
         return redirect()->route('organizations.show', $organization)->toast('Page mise à jour.');
     }
@@ -199,7 +220,10 @@ class OrganizationController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'type' => ['required', Rule::enum(OrganizationType::class)],
-            'city' => ['nullable', 'string', 'max:120'],
+            'city' => ['nullable', 'string', Rule::exists('cities', 'name')],
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:20,37'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-18,0'],
+            'opening_hours' => ['nullable', 'string', 'max:500'],
             'address' => ['nullable', 'string', 'max:255'],
             'website' => ['nullable', 'url', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],

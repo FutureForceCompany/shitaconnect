@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import CitySelect from '@/components/connect/CitySelect.vue';
+import LocationMap from '@/components/connect/LocationMap.vue';
 import NativeSelect from '@/components/connect/NativeSelect.vue';
+import type { City } from '@/lib/cities';
 import Panel from '@/components/connect/Panel.vue';
 import TextArea from '@/components/connect/TextArea.vue';
 import InputError from '@/components/InputError.vue';
@@ -20,6 +24,9 @@ const props = defineProps<{
         website: string | null;
         phone: string | null;
         description: string | null;
+        opening_hours: string | null;
+        latitude: number | null;
+        longitude: number | null;
         logo: string | null;
     } | null;
     types: Option[];
@@ -33,6 +40,9 @@ const form = useForm<{
     website: string;
     phone: string;
     description: string;
+    opening_hours: string;
+    latitude: number | null;
+    longitude: number | null;
     logo: File | null;
 }>({
     name: props.organization?.name ?? '',
@@ -42,8 +52,24 @@ const form = useForm<{
     website: props.organization?.website ?? '',
     phone: props.organization?.phone ?? '',
     description: props.organization?.description ?? '',
+    opening_hours: props.organization?.opening_hours ?? '',
+    latitude: props.organization?.latitude ?? null,
+    longitude: props.organization?.longitude ?? null,
     logo: null,
 });
+
+// Centre of the chosen city: where the map looks before a pin is set.
+const cityCentre = ref<City | null>(null);
+
+const movePin = (latitude: number, longitude: number) => {
+    form.latitude = latitude;
+    form.longitude = longitude;
+};
+
+const clearPin = () => {
+    form.latitude = null;
+    form.longitude = null;
+};
 
 // Kept out of the template: a literal "//" in an attribute confuses vue-tsc.
 const websitePlaceholder = 'https://www.exemple.ma';
@@ -65,7 +91,7 @@ const submit = () =>
             :title="
                 organization
                     ? `Modifier ${organization.name}`
-                    : 'Créer la page d’un organisme'
+                    : 'Créer la page de votre cabinet ou organisme'
             "
         >
             <p v-if="!organization" class="mb-4 text-sm text-muted-foreground">
@@ -92,7 +118,11 @@ const submit = () =>
                 </div>
                 <div class="grid gap-2">
                     <Label for="city">Ville</Label>
-                    <Input id="city" v-model="form.city" />
+                    <CitySelect
+                        id="city"
+                        v-model="form.city"
+                        @picked="cityCentre = $event"
+                    />
                     <InputError :message="form.errors.city" />
                 </div>
                 <div class="grid gap-2 sm:col-span-2">
@@ -114,6 +144,47 @@ const submit = () =>
                     <Label for="phone">Téléphone</Label>
                     <Input id="phone" v-model="form.phone" type="tel" />
                     <InputError :message="form.errors.phone" />
+                </div>
+                <div class="grid gap-2 sm:col-span-2">
+                    <Label>Emplacement sur la carte</Label>
+                    <p class="text-xs text-muted-foreground">
+                        Choisissez la ville, puis cliquez sur la carte à
+                        l’endroit exact de l’établissement.
+                    </p>
+                    <LocationMap
+                        :latitude="form.latitude"
+                        :longitude="form.longitude"
+                        :center="cityCentre"
+                        editable
+                        @move="movePin"
+                    />
+                    <p
+                        v-if="form.latitude !== null"
+                        class="flex items-center gap-3 text-xs text-muted-foreground"
+                    >
+                        Repère placé ({{ form.latitude }}, {{ form.longitude }})
+                        <button
+                            type="button"
+                            class="underline"
+                            @click="clearPin"
+                        >
+                            Retirer le repère
+                        </button>
+                    </p>
+                    <InputError
+                        :message="form.errors.latitude || form.errors.longitude"
+                    />
+                </div>
+                <div class="grid gap-2 sm:col-span-2">
+                    <Label for="hours">Horaires d’ouverture</Label>
+                    <TextArea
+                        id="hours"
+                        v-model="form.opening_hours"
+                        rows="2"
+                        maxlength="500"
+                        placeholder="Lun–Ven 9 h–18 h, Sam 9 h–13 h"
+                    />
+                    <InputError :message="form.errors.opening_hours" />
                 </div>
                 <div class="grid gap-2 sm:col-span-2">
                     <Label for="description">Présentation</Label>

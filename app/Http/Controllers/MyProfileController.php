@@ -9,6 +9,7 @@ use App\Models\Experience;
 use App\Models\Skill;
 use App\Models\User;
 use App\Notifications\ActivityNotification;
+use App\Support\ProfileCompletion;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -44,6 +45,7 @@ class MyProfileController extends Controller
             'skills' => $user->skills->map(fn (Skill $s): array => ['id' => $s->id, 'name' => $s->name])->all(),
             'experiences' => $user->experiences->map(fn (Experience $e): array => MemberController::experience($e))->all(),
             'educations' => $user->educations->map(fn (Education $e): array => MemberController::education($e))->all(),
+            'completion' => ProfileCompletion::for($user),
         ]);
     }
 
@@ -56,7 +58,7 @@ class MyProfileController extends Controller
             'headline' => ['nullable', 'string', 'max:160'],
             'profession' => ['required', Rule::enum(Profession::class)],
             'specialty' => ['nullable', 'string', 'max:120'],
-            'city' => ['nullable', 'string', 'max:120'],
+            'city' => ['nullable', 'string', Rule::exists('cities', 'name')],
             'phone' => ['nullable', 'string', 'max:30'],
             'bio' => ['nullable', 'string', 'max:3000'],
             'availability' => ['nullable', Rule::enum(Availability::class)],

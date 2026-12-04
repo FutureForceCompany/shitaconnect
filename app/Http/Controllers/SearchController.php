@@ -9,6 +9,7 @@ use App\Models\JobOffer;
 use App\Models\Organization;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\Morocco;
 use App\Support\PostFeed;
 use App\Support\Present;
 use Illuminate\Http\Request;
@@ -22,14 +23,19 @@ class SearchController extends Controller
     {
         $search = Str::lower(trim((string) $request->query('q')));
         $profession = Profession::tryFrom((string) $request->query('profession'));
+        $region = trim((string) $request->query('region'));
+        $city = trim((string) $request->query('city'));
+        // A city narrows more than its region: it wins when both are given.
+        $cities = $city !== '' ? [$city] : ($region !== '' ? Morocco::citiesOf($region) : null);
         $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%';
 
         $members = [];
         $organizations = [];
 
-        if ($search !== '' || $profession !== null) {
+        if ($search !== '' || $profession !== null || $cities !== null) {
             $members = User::query()->approved()->whereNotIn('id', $request->user()->blockedIds())
                 ->when($profession, fn ($q) => $q->where('profession', $profession->value))
+                ->when($cities !== null, fn ($q) => $q->whereIn('city', $cities))
                 ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                     ->whereRaw('lower(name) like ?', [$like])
                     ->orWhereRaw('lower(headline) like ?', [$like])
@@ -39,11 +45,12 @@ class SearchController extends Controller
                 ->map(fn (User $u): array => Present::member($u))->all();
         }
 
-        if ($search !== '') {
+        if ($search !== '' || $cities !== null) {
             $organizations = Organization::query()->approved()->withCount('followers')
-                ->where(fn ($w) => $w
+                ->when($cities !== null, fn ($q) => $q->whereIn('city', $cities))
+                ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                     ->whereRaw('lower(name) like ?', [$like])
-                    ->orWhereRaw('lower(city) like ?', [$like]))
+                    ->orWhereRaw('lower(city) like ?', [$like])))
                 ->orderBy('name')->limit(20)->get()
                 ->map(fn (Organization $o): array => Present::organization($o))->all();
         }
@@ -87,7 +94,8 @@ class SearchController extends Controller
             'events' => $events,
             'jobs' => $jobs,
             'posts' => $posts,
-            'filters' => ['q' => trim((string) $request->query('q')), 'profession' => $profession?->value],
+            'filters' => ['q' => trim((string) $request->query('q')), 'profession' => $profession?->value, 'region' => $region, 'city' => $city],
+            'regions' => Morocco::regionOptions(),
             'professions' => Profession::options(),
             'members' => $members,
             'organizations' => $organizations,

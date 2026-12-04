@@ -49,6 +49,9 @@ suspendu ne peut pas renvoyer sa demande lui-même.
 | Action                                    | Détail                                                                                                                                                                                                                                                                                      |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Modifier son profil                       | Photo, photo de couverture, titre, à propos, spécialité, ville, téléphone                                                                                                                                                                                                                   |
+| Suivre la complétion de son profil        | Pourcentage et liste des étapes restantes (photo, titre, présentation, expérience, formation, compétences…), visibles de lui seul                                                                                                                                                           |
+| Afficher son statut vérifié               | Badge « Professionnel de santé vérifié » sur le profil et à côté du nom, visible de tous les membres                                                                                                                                                                                        |
+| Choisir sa ville dans le référentiel      | 12 régions et leurs villes ; même liste pour les pages, offres et événements ; la recherche filtre par région ou par ville                                                                                                                                                                  |
 | Gérer ses expériences                     | Ajouter, modifier, supprimer                                                                                                                                                                                                                                                                |
 | Gérer ses formations                      | Ajouter, modifier, supprimer                                                                                                                                                                                                                                                                |
 | Gérer ses compétences                     | Ajouter, retirer (30 au maximum)                                                                                                                                                                                                                                                            |
@@ -102,11 +105,13 @@ offres récentes. Sur téléphone, seuls le fil et la barre d’onglets s’affi
 
 ### Organismes
 
-| Action                              | Détail                                  |
-| ----------------------------------- | --------------------------------------- |
-| Parcourir et filtrer les organismes | Par type, par nom ou par ville          |
-| Suivre / ne plus suivre une page    | Ses publications arrivent dans le fil   |
-| Demander la création d’une page     | Soumise à validation par l’équipe Shita |
+| Action                              | Détail                                                                                                                                                    |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parcourir et filtrer les organismes | Par type, par nom ou par ville                                                                                                                            |
+| Suivre / ne plus suivre une page    | Ses publications arrivent dans le fil                                                                                                                     |
+| Demander la création d’une page     | Soumise à validation par l’équipe Shita                                                                                                                   |
+| Créer la page de son cabinet        | Type « Cabinet » ; raccourci « Mes pages » dans le fil ; la page apparaît sur le profil de ses administrateurs                                            |
+| Situer et appeler un établissement  | Repère sur la carte, bouton « Appeler », « Itinéraire » vers Google Maps, horaires ; note et nombre d’avis Google si une clé Google Places est configurée |
 
 ### Groupes
 

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -23,6 +24,14 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $phone
  * @property string|null $description
  * @property string|null $logo_path
+ * @property string|null $latitude
+ * @property string|null $longitude
+ * @property string|null $opening_hours
+ * @property string|null $google_place_id
+ * @property string|null $google_maps_url
+ * @property string|null $google_rating
+ * @property int|null $google_reviews
+ * @property Carbon|null $google_synced_at
  * @property AccountStatus $status
  * @property int|null $created_by
  * @property-read string|null $logo
@@ -40,6 +49,7 @@ class Organization extends Model
             'type' => OrganizationType::class,
             'status' => AccountStatus::class,
             'reviewed_at' => 'datetime',
+            'google_synced_at' => 'datetime',
         ];
     }
 
@@ -59,6 +69,22 @@ class Organization extends Model
     public function scopeApproved(Builder $query): void
     {
         $query->where('status', AccountStatus::Approved->value);
+    }
+
+    /**
+     * Link to the listing or, failing that, to the pin or the address in Google Maps.
+     */
+    public function mapsUrl(): ?string
+    {
+        if ($this->google_maps_url) {
+            return $this->google_maps_url;
+        }
+
+        $query = $this->latitude !== null
+            ? "{$this->latitude},{$this->longitude}"
+            : implode(', ', array_filter([$this->address ? $this->name : null, $this->address, $this->address ? $this->city : null]));
+
+        return $query !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($query) : null;
     }
 
     public function isAdministeredBy(User $user): bool

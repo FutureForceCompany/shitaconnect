@@ -77,6 +77,11 @@ Pour nommer le premier administrateur en production :
 php artisan tinker --execute="App\Models\User::where('email', 'vous@exemple.ma')->first()->forceFill(['is_admin' => true, 'status' => 'approved'])->save();"
 ```
 
+## Réglages facultatifs
+
+- `GOOGLE_PLACES_API_KEY` : affiche la note Google et la position des pages d’organismes (API Places, facturée par Google). Sans clé, la carte et le lien « Itinéraire » fonctionnent quand même.
+- Les villes et régions sont dans les tables `cities` et `regions`, remplies par la migration ; on peut y ajouter des villes sans nouvelle version.
+
 ## Qualité
 
 ```bash

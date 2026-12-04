@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'google' => [
+        // Optional: shows the Google rating and location of organisation pages.
+        'places_key' => env('GOOGLE_PLACES_API_KEY'),
+    ],
+
 ];

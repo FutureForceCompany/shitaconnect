@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitySelect from '@/components/connect/CitySelect.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import NativeSelect from '@/components/connect/NativeSelect.vue';
 import Panel from '@/components/connect/Panel.vue';
@@ -119,7 +120,7 @@ const submit = () =>
                     </div>
                     <div class="grid gap-2">
                         <Label for="city">Ville</Label>
-                        <Input id="city" v-model="form.city" />
+                        <CitySelect id="city" v-model="form.city" />
                         <InputError :message="form.errors.city" />
                     </div>
                 </template>

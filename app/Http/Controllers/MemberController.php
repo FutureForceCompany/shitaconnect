@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Connection;
 use App\Models\Education;
 use App\Models\Experience;
+use App\Models\Organization;
 use App\Models\Post;
 use App\Models\ProfileView;
 use App\Models\Skill;
 use App\Models\User;
 use App\Support\PostFeed;
 use App\Support\Present;
+use App\Support\ProfileCompletion;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -44,6 +46,7 @@ class MemberController extends Controller
                 'cover' => $user->cover,
                 'bio' => $user->bio,
                 'member_since' => $user->created_at?->toDateString(),
+                'verified_since' => $user->isApproved() ? ($user->reviewed_at ?? $user->created_at)?->toDateString() : null,
                 'connections_count' => count($user->connectionIds()),
                 'mutual_count' => $viewer->is($user) ? 0 : count(array_intersect($viewer->connectionIds(), $user->connectionIds())),
             ],
@@ -61,6 +64,9 @@ class MemberController extends Controller
             'educations' => $user->educations->map(fn (Education $e): array => self::education($e))->all(),
             'posts' => $posts->map(fn (Post $post): array => Present::post($post, $viewer))->all(),
             'isSelf' => $viewer->is($user),
+            'completion' => $viewer->is($user) ? ProfileCompletion::for($user) : null,
+            'pages' => $user->administeredOrganizations()->approved()->get()
+                ->map(fn (Organization $o): array => Present::organization($o))->all(),
             'canBlock' => ! $viewer->is($user) && ! $user->is_admin,
             'connection' => $connection ? [
                 'id' => $connection->id,

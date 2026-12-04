@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import CitySelect from '@/components/connect/CitySelect.vue';
+import CompletionMeter from '@/components/connect/CompletionMeter.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Pencil, Trash2, X } from '@lucide/vue';
+import { Circle, CircleCheck, Pencil, Trash2, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import NativeSelect from '@/components/connect/NativeSelect.vue';
@@ -16,7 +18,7 @@ import experienceRoutes from '@/routes/experiences';
 import me from '@/routes/me';
 import skillRoutes from '@/routes/skills';
 import members from '@/routes/members';
-import type { Education, Experience, Option } from '@/types';
+import type { Education, Experience, Option, ProfileCompletion } from '@/types';
 
 const props = defineProps<{
     profile: {
@@ -35,6 +37,7 @@ const props = defineProps<{
     skills: { id: number; name: string }[];
     experiences: Experience[];
     educations: Education[];
+    completion: ProfileCompletion;
 }>();
 
 const user = computed(() => usePage().props.auth.user);
@@ -189,6 +192,43 @@ const destroy = (url: string) => {
             </Button>
         </div>
 
+        <Panel
+            :title="`Profil complété à ${completion.percent} %`"
+            data-test="completion-panel"
+        >
+            <CompletionMeter :percent="completion.percent" />
+            <p class="mt-3 text-sm text-muted-foreground">
+                {{
+                    completion.percent === 100
+                        ? 'Votre profil est complet : il inspire confiance et ressort mieux dans la recherche.'
+                        : 'Un profil complet est plus consulté et reçoit plus d’invitations.'
+                }}
+            </p>
+            <ul class="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
+                <li
+                    v-for="step in completion.steps"
+                    :key="step.key"
+                    class="flex items-start gap-2"
+                    :class="
+                        step.done ? 'text-muted-foreground line-through' : ''
+                    "
+                >
+                    <component
+                        :is="step.done ? CircleCheck : Circle"
+                        class="mt-0.5 size-4 shrink-0"
+                        :class="step.done ? 'text-brand-ink' : ''"
+                    />
+                    <span>{{ step.label }}</span>
+                    <span
+                        v-if="!step.done"
+                        class="ml-auto text-xs text-muted-foreground"
+                    >
+                        +{{ step.weight }} %
+                    </span>
+                </li>
+            </ul>
+        </Panel>
+
         <Panel title="Présentation">
             <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
                 <div class="flex items-center gap-4 sm:col-span-2">
@@ -289,7 +329,7 @@ const destroy = (url: string) => {
 
                 <div class="grid gap-2">
                     <Label for="city">Ville</Label>
-                    <Input id="city" v-model="form.city" />
+                    <CitySelect id="city" v-model="form.city" />
                     <InputError :message="form.errors.city" />
                 </div>
 

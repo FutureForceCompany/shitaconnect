@@ -29,7 +29,7 @@ class CreateNewUser implements CreatesNewUsers
             'profession' => ['required', Rule::enum(Profession::class)],
             'specialty' => ['nullable', 'string', 'max:120'],
             'license_number' => ['nullable', 'required_unless:profession,student', 'string', 'max:60'],
-            'city' => ['required', 'string', 'max:120'],
+            'city' => ['required', 'string', Rule::exists('cities', 'name')],
             'proof' => User::PROOF_RULES,
         ], [
             'license_number.required_unless' => 'Votre numéro d’inscription professionnelle (INPE ou Ordre) est requis pour la vérification.',

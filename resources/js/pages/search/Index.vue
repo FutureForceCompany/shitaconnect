@@ -8,6 +8,7 @@ import EventRow from '@/components/connect/EventRow.vue';
 import GroupRow from '@/components/connect/GroupRow.vue';
 import EmptyState from '@/components/connect/EmptyState.vue';
 import MemberRow from '@/components/connect/MemberRow.vue';
+import CitySelect from '@/components/connect/CitySelect.vue';
 import NativeSelect from '@/components/connect/NativeSelect.vue';
 import OrganizationRow from '@/components/connect/OrganizationRow.vue';
 import Panel from '@/components/connect/Panel.vue';
@@ -25,7 +26,13 @@ import type {
 } from '@/types';
 
 const props = defineProps<{
-    filters: { q: string; profession: string | null };
+    filters: {
+        q: string;
+        profession: string | null;
+        region: string;
+        city: string;
+    };
+    regions: Option[];
     professions: Option[];
     members: Member[];
     organizations: Organization[];
@@ -38,9 +45,17 @@ const props = defineProps<{
 const filters = reactive({
     q: props.filters.q,
     profession: props.filters.profession ?? '',
+    region: props.filters.region,
+    city: props.filters.city,
 });
 
 const apply = () => router.get(routes.index().url, filters);
+
+// A city of another region would return nothing: it is cleared.
+const pickRegion = () => {
+    filters.city = '';
+    apply();
+};
 </script>
 
 <template>
@@ -67,6 +82,21 @@ const apply = () => router.get(routes.index().url, filters);
                     @change="apply"
                 />
                 <Button type="submit">Rechercher</Button>
+                <NativeSelect
+                    v-model="filters.region"
+                    :options="regions"
+                    placeholder="Toutes les régions"
+                    aria-label="Région"
+                    @change="pickRegion"
+                />
+                <CitySelect
+                    v-model="filters.city"
+                    :region="filters.region || null"
+                    placeholder="Toutes les villes"
+                    aria-label="Ville"
+                    class="sm:col-span-2"
+                    @change="apply"
+                />
             </form>
         </Panel>
 
@@ -141,7 +171,10 @@ const apply = () => router.get(routes.index().url, filters);
             <EmptyState
                 :icon="Search"
                 :title="
-                    filters.q || filters.profession
+                    filters.q ||
+                    filters.profession ||
+                    filters.region ||
+                    filters.city
                         ? 'Aucun résultat'
                         : 'Recherchez un confrère, un organisme ou une offre'
                 "

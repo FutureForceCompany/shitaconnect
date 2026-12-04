@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { BadgeCheck } from '@lucide/vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import members from '@/routes/members';
 import type { Member } from '@/types';
@@ -15,9 +16,13 @@ defineProps<{ member: Member }>();
         <div class="min-w-40 flex-1">
             <Link
                 :href="members.show(member.id)"
-                class="block truncate font-semibold hover:underline"
+                class="flex items-center gap-1 font-semibold hover:underline"
             >
-                {{ member.name }}
+                <span class="truncate">{{ member.name }}</span>
+                <BadgeCheck
+                    class="size-4 shrink-0 text-brand-ink"
+                    aria-label="Professionnel vérifié"
+                />
             </Link>
             <p class="truncate text-sm text-muted-foreground">
                 {{ member.headline || member.profession }}

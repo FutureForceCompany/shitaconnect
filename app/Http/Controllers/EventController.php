@@ -194,7 +194,7 @@ class EventController extends Controller
             'description' => ['required', 'string', 'max:5000'],
             'format' => ['required', Rule::in([Event::IN_PERSON, Event::ONLINE])],
             'location' => ['nullable', 'required_if:format,in_person', 'string', 'max:200'],
-            'city' => ['nullable', 'string', 'max:120'],
+            'city' => ['nullable', 'string', Rule::exists('cities', 'name')],
             'url' => ['nullable', 'required_if:format,online', 'url:https', 'max:255'],
             'starts_at' => ['required', 'date', 'after:now'],
             'ends_at' => ['nullable', 'date', 'after:starts_at'],

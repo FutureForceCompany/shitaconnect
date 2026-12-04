@@ -103,6 +103,9 @@ export type Sidebar = {
         posts: number;
         saved: number;
     };
+    completion: { percent: number; next: string | null };
+    /** Pages the member administers. */
+    pages: { slug: string; name: string }[];
     suggestions: Member[];
     organizations: Organization[];
     jobs: Job[];
@@ -178,4 +181,10 @@ export type Counters = {
     notifications: number;
     messages: number;
     invitations: number;
+};
+
+export type ProfileCompletion = {
+    percent: number;
+    next: string | null;
+    steps: { key: string; label: string; done: boolean; weight: number }[];
 };

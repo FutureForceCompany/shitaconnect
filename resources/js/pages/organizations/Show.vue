@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Globe, MapPin, Pencil, Phone, Plus } from '@lucide/vue';
+import {
+    BadgeCheck,
+    Clock,
+    Globe,
+    MapPin,
+    Navigation,
+    Pencil,
+    Phone,
+    Plus,
+    Star,
+} from '@lucide/vue';
+import LocationMap from '@/components/connect/LocationMap.vue';
 import JobRow from '@/components/connect/JobRow.vue';
 import MemberRow from '@/components/connect/MemberRow.vue';
 import NativeSelect from '@/components/connect/NativeSelect.vue';
@@ -22,6 +33,11 @@ const props = defineProps<{
         website: string | null;
         phone: string | null;
         description: string | null;
+        opening_hours: string | null;
+        latitude: number | null;
+        longitude: number | null;
+        maps_url: string | null;
+        google: { rating: number; reviews: number } | null;
     };
     isAdmin: boolean;
     admins: Member[] | null;
@@ -85,6 +101,35 @@ const removeAdmin = (member: Member) => {
                                     : ''
                             }}
                         </p>
+                        <p
+                            v-if="organization.status === 'approved'"
+                            class="mt-1 flex items-center gap-1 text-sm font-medium text-brand-ink"
+                        >
+                            <BadgeCheck class="size-4 shrink-0" />
+                            Page vérifiée par l’équipe Shita
+                        </p>
+                        <a
+                            v-if="organization.google"
+                            :href="organization.maps_url ?? undefined"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="mt-1 flex items-center gap-1 text-sm hover:underline"
+                            data-test="google-rating"
+                        >
+                            <Star class="size-4 fill-brand text-brand" />
+                            <span class="font-semibold">
+                                {{
+                                    organization.google.rating.toLocaleString(
+                                        'fr-FR',
+                                        { minimumFractionDigits: 1 },
+                                    )
+                                }}
+                            </span>
+                            <span class="text-muted-foreground">
+                                · {{ organization.google.reviews }} avis sur
+                                Google
+                            </span>
+                        </a>
                         <Badge
                             v-if="organization.status !== 'approved'"
                             variant="secondary"
@@ -104,6 +149,28 @@ const removeAdmin = (member: Member) => {
                             @click="follow"
                         >
                             {{ isFollowing ? 'Abonné' : 'Suivre' }}
+                        </Button>
+                        <Button
+                            v-if="organization.phone"
+                            variant="outline"
+                            as-child
+                        >
+                            <a :href="`tel:${organization.phone}`">
+                                <Phone class="size-4" /> Appeler
+                            </a>
+                        </Button>
+                        <Button
+                            v-if="organization.maps_url"
+                            variant="outline"
+                            as-child
+                        >
+                            <a
+                                :href="organization.maps_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <Navigation class="size-4" /> Itinéraire
+                            </a>
                         </Button>
                         <Button v-if="isAdmin" variant="outline" as-child>
                             <Link :href="routes.edit(organization.slug)">
@@ -134,6 +201,15 @@ const removeAdmin = (member: Member) => {
                             .join(', ')
                     }}
                 </li>
+                <li
+                    v-if="organization.opening_hours"
+                    class="flex items-start gap-2"
+                >
+                    <Clock class="mt-0.5 size-4 shrink-0" />
+                    <span class="whitespace-pre-line">{{
+                        organization.opening_hours
+                    }}</span>
+                </li>
                 <li v-if="organization.phone" class="flex items-center gap-2">
                     <Phone class="size-4 shrink-0" />
                     <a :href="`tel:${organization.phone}`">
@@ -152,6 +228,19 @@ const removeAdmin = (member: Member) => {
                     </a>
                 </li>
             </ul>
+            <LocationMap
+                v-if="organization.latitude !== null"
+                :latitude="organization.latitude"
+                :longitude="organization.longitude"
+                class="mt-4"
+            />
+            <p
+                v-else-if="isAdmin"
+                class="mt-4 rounded-lg border border-dashed p-3 text-sm text-muted-foreground"
+            >
+                Placez votre établissement sur la carte depuis « Modifier » pour
+                que vos confrères le situent.
+            </p>
         </Panel>
 
         <Panel v-if="jobs.length || isAdmin" title="Offres en cours">

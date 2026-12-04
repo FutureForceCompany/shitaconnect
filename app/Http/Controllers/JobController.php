@@ -72,7 +72,7 @@ class JobController extends Controller
             'title' => ['required', 'string', 'max:160'],
             'contract_type' => ['required', Rule::enum(ContractType::class)],
             'profession' => ['nullable', Rule::enum(Profession::class)],
-            'city' => ['nullable', 'string', 'max:120'],
+            'city' => ['nullable', 'string', Rule::exists('cities', 'name')],
             'description' => ['required', 'string', 'max:8000'],
             'closes_on' => ['nullable', 'date', 'after_or_equal:today'],
         ]);
@@ -142,7 +142,7 @@ class JobController extends Controller
             'title' => ['required', 'string', 'max:160'],
             'contract_type' => ['required', Rule::enum(ContractType::class)],
             'profession' => ['nullable', Rule::enum(Profession::class)],
-            'city' => ['nullable', 'string', 'max:120'],
+            'city' => ['nullable', 'string', Rule::exists('cities', 'name')],
             'description' => ['required', 'string', 'max:8000'],
             'closes_on' => ['nullable', 'date'],
         ]));

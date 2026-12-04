@@ -3,11 +3,14 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     Bookmark,
     BriefcaseBusiness,
+    BadgeCheck,
     Building2,
+    Plus,
     CalendarDays,
     UsersRound,
 } from '@lucide/vue';
 import { computed } from 'vue';
+import CompletionMeter from '@/components/connect/CompletionMeter.vue';
 import MemberAvatar from '@/components/connect/MemberAvatar.vue';
 import events from '@/routes/events';
 import groups from '@/routes/groups';
@@ -19,7 +22,11 @@ import organizations from '@/routes/organizations';
 import saved from '@/routes/saved';
 import type { Sidebar } from '@/types';
 
-defineProps<{ stats: Sidebar['stats'] }>();
+defineProps<{
+    stats: Sidebar['stats'];
+    completion: Sidebar['completion'];
+    pages: Sidebar['pages'];
+}>();
 
 const user = computed(() => usePage().props.auth.user);
 </script>
@@ -49,6 +56,10 @@ const user = computed(() => usePage().props.auth.user);
                     class="mt-2 block font-semibold hover:underline"
                 >
                     {{ user.name }}
+                    <BadgeCheck
+                        class="inline size-4 text-brand-ink"
+                        aria-label="Professionnel vérifié"
+                    />
                 </Link>
                 <p class="text-sm text-muted-foreground">
                     <template v-if="user.headline">
@@ -59,6 +70,23 @@ const user = computed(() => usePage().props.auth.user);
                     </Link>
                 </p>
             </div>
+            <Link
+                v-if="completion.percent < 100"
+                :href="me.edit()"
+                class="block border-t px-4 py-3 text-left hover:bg-muted"
+                data-test="completion"
+            >
+                <span class="flex justify-between text-xs">
+                    <span class="font-medium">Profil complété</span>
+                    <span class="font-semibold text-brand-ink">
+                        {{ completion.percent }} %
+                    </span>
+                </span>
+                <CompletionMeter :percent="completion.percent" class="mt-1.5" />
+                <span class="mt-1.5 block text-xs text-muted-foreground">
+                    À faire : {{ completion.next }}
+                </span>
+            </Link>
             <dl class="border-t px-4 py-3 text-sm">
                 <Link
                     :href="network.index()"
@@ -131,6 +159,35 @@ const user = computed(() => usePage().props.auth.user);
             >
                 <Building2 class="size-4 text-muted-foreground" />
                 Organismes
+            </Link>
+        </nav>
+
+        <nav
+            class="rounded-xl border bg-card p-2 text-sm shadow-xs"
+            aria-label="Mes pages"
+        >
+            <p class="px-2 py-1 text-xs font-semibold text-muted-foreground">
+                Mes pages
+            </p>
+            <Link
+                v-for="page in pages"
+                :key="page.slug"
+                :href="organizations.show(page.slug)"
+                class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+            >
+                <Building2 class="size-4 shrink-0 text-muted-foreground" />
+                <span class="truncate">{{ page.name }}</span>
+            </Link>
+            <Link
+                :href="organizations.create()"
+                class="flex items-center gap-2 rounded-md px-2 py-1.5 text-brand-ink hover:bg-muted"
+            >
+                <Plus class="size-4 shrink-0" />
+                {{
+                    pages.length
+                        ? 'Créer une autre page'
+                        : 'Créer la page de mon cabinet'
+                }}
             </Link>
         </nav>
     </div>

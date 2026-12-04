@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CitySelect from '@/components/connect/CitySelect.vue';
 import { Form, Head } from '@inertiajs/vue3';
 import { ShieldCheck } from '@lucide/vue';
 import { ref } from 'vue';
@@ -27,6 +28,7 @@ defineOptions({
 });
 
 const profession = ref('');
+const city = ref('');
 </script>
 
 <template>
@@ -117,13 +119,7 @@ const profession = ref('');
 
                 <div class="grid gap-2">
                     <Label for="city">Ville d’exercice</Label>
-                    <Input
-                        id="city"
-                        type="text"
-                        name="city"
-                        required
-                        autocomplete="address-level2"
-                    />
+                    <CitySelect id="city" v-model="city" name="city" required />
                     <InputError :message="errors.city" />
                 </div>
             </div>

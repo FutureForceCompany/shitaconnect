@@ -12,6 +12,7 @@ use App\Models\SavedItem;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 
 /**
  * Data of the widgets shown around the feed.
@@ -30,6 +31,9 @@ class Sidebar
                 'posts' => $user->posts()->count(),
                 'saved' => SavedItem::query()->where('user_id', $user->id)->count(),
             ],
+            'completion' => Arr::only(ProfileCompletion::for($user), ['percent', 'next']),
+            'pages' => $user->administeredOrganizations()->get()
+                ->map(fn (Organization $o): array => ['slug' => $o->slug, 'name' => $o->name])->all(),
             'suggestions' => self::suggestions($user, 3)->map(fn (User $u): array => Present::member($u))->all(),
             'organizations' => Organization::query()->approved()->withCount('followers')
                 ->whereDoesntHave('followers', fn (Builder $q) => $q->where('users.id', $user->id))
